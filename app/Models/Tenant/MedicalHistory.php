@@ -2,13 +2,15 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Concerns\BelongsToFinancialYear;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MedicalHistory extends TenantModel
 {
+    use BelongsToFinancialYear;
     protected $fillable = [
-        'patient_id', 'doctor_id', 'visit_date', 'diagnosis',
+        'patient_id', 'visit_date', 'diagnosis',
         'treatment_details', 'allergies', 'notes',
     ];
 
@@ -22,11 +24,6 @@ class MedicalHistory extends TenantModel
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
-    }
-
-    public function doctor(): BelongsTo
-    {
-        return $this->belongsTo(Doctor::class);
     }
 
     public function documents(): HasMany

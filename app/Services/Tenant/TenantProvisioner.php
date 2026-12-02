@@ -139,8 +139,6 @@ class TenantProvisioner
             ['name' => 'Manage Companies', 'slug' => 'companies.manage', 'module' => 'companies'],
             ['name' => 'Manage Contractors', 'slug' => 'contractors.manage', 'module' => 'contractors'],
             ['name' => 'Manage Patients', 'slug' => 'patients.manage', 'module' => 'patients'],
-            ['name' => 'Manage Doctors', 'slug' => 'doctors.manage', 'module' => 'doctors'],
-            ['name' => 'Manage Appointments', 'slug' => 'appointments.manage', 'module' => 'appointments'],
             ['name' => 'Manage Medicines', 'slug' => 'medicines.manage', 'module' => 'medicines'],
             ['name' => 'Manage Prescriptions', 'slug' => 'prescriptions.manage', 'module' => 'prescriptions'],
             ['name' => 'Manage Medical History', 'slug' => 'medical_histories.manage', 'module' => 'medical_histories'],
@@ -154,7 +152,6 @@ class TenantProvisioner
 
         $roles = [
             'clinic-admin' => 'Clinic Admin',
-            'doctor' => 'Doctor',
             'receptionist' => 'Receptionist',
             'staff' => 'Staff',
         ];
@@ -171,15 +168,10 @@ class TenantProvisioner
         $allPermissionIds = Permission::pluck('id');
         $createdRoles['clinic-admin']->permissions()->sync($allPermissionIds);
 
-        $createdRoles['doctor']->permissions()->sync(
-            Permission::whereIn('slug', [
-                'patients.manage', 'appointments.manage', 'prescriptions.manage', 'medical_histories.manage', 'reports.view',
-            ])->pluck('id')
-        );
-
         $createdRoles['receptionist']->permissions()->sync(
             Permission::whereIn('slug', [
-                'patients.manage', 'appointments.manage', 'companies.manage', 'contractors.manage',
+                'patients.manage', 'companies.manage', 'contractors.manage',
+                'prescriptions.manage', 'medical_histories.manage',
             ])->pluck('id')
         );
 

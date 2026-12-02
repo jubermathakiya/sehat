@@ -42,7 +42,7 @@ php tools/seed_demo_customer.php
 ## Architecture
 
 - **Central DB (`sehat_central`)**: customers, plans, subscriptions, encrypted tenant DB credentials, OTPs, logs
-- **Tenant DB (`doctor_customer_XXX`)**: users, roles, companies, contractors, patients, doctors, appointments, medicines, prescriptions, medical histories
+- **Tenant DB (`doctor_customer_XXX`)**: users, roles, companies, contractors, patients, medicines, prescriptions, medical histories
 - Dynamic connection switching via `TenantConnectionManager`
 - Synchronous provisioning on customer create (queue job also available)
 
@@ -61,4 +61,4 @@ Scheduled:
 
 **Super Admin:** dashboard, customers (+ auto DB provision), plans, renew, password reset  
 
-**Clinic:** auth + OTP forgot password, companies, contractors, patients (family), doctors, appointments, medicines, prescriptions (PDF), medical history, reports, profile
+**Clinic:** auth + OTP forgot password, companies, contractors, patients (family), medicines, prescriptions (PDF), medical history, reports, profile

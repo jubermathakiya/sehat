@@ -11,13 +11,17 @@
 </div>
 
 <div class="sehat-card">
-    <form method="POST" action="{{ route('superadmin.customers.update', $customer) }}" data-sehat-loading>
+    <form method="POST"
+          action="{{ route('superadmin.customers.update', $customer) }}"
+          data-sehat-ajax
+          data-sehat-validate
+          data-loading-text="Saving…">
         @csrf
         @method('PUT')
         @include('superadmin.customers._form', ['editing' => true])
-        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
-            <button type="submit" class="btn btn-sehat-primary" data-loading-text="Saving…">Update</button>
+        <div class="sehat-form-actions">
             <a href="{{ route('superadmin.customers.show', $customer) }}" class="btn btn-sehat-ghost">Cancel</a>
+            <button type="submit" class="btn btn-sehat-primary">Update</button>
         </div>
     </form>
 </div>

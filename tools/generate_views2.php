@@ -52,7 +52,7 @@ BLADE);
 w("$base/doctors/_form.blade.php", <<<'BLADE'
 @php($doctor=$doctor??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$doctor?->name) }}" required></div>
+<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$doctor?->name) }}" data-sehat-required></div>
 <div class="col-md-3"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="{{ old('email',$doctor?->email) }}"></div>
 <div class="col-md-3"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="{{ old('mobile',$doctor?->mobile) }}"></div>
 <div class="col-md-6"><label class="form-label">Specialization</label>
@@ -114,10 +114,10 @@ BLADE);
 w("$base/appointments/_form.blade.php", <<<'BLADE'
 @php($appointment=$appointment??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Patient</label><select name="patient_id" class="form-select" required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}" @selected(old('patient_id',$appointment?->patient_id)==$p->id)>{{ $p->name }}</option>@endforeach</select></div>
-<div class="col-md-6"><label class="form-label">Doctor</label><select name="doctor_id" class="form-select" required><option value="">Select</option>@foreach($doctors as $d)<option value="{{ $d->id }}" @selected(old('doctor_id',$appointment?->doctor_id)==$d->id)>{{ $d->name }}</option>@endforeach</select></div>
-<div class="col-md-4"><label class="form-label">Date</label><input type="date" name="appointment_date" class="form-control" value="{{ old('appointment_date', optional($appointment?->appointment_date)->format('Y-m-d') ?? date('Y-m-d')) }}" required></div>
-<div class="col-md-4"><label class="form-label">Time</label><input type="time" name="appointment_time" class="form-control" value="{{ old('appointment_time', $appointment?->appointment_time ? substr($appointment->appointment_time,0,5) : '10:00') }}" required></div>
+<div class="col-md-6"><label class="form-label">Patient</label><select name="patient_id" class="form-select" data-sehat-required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}" @selected(old('patient_id',$appointment?->patient_id)==$p->id)>{{ $p->name }}</option>@endforeach</select></div>
+<div class="col-md-6"><label class="form-label">Doctor</label><select name="doctor_id" class="form-select" data-sehat-required><option value="">Select</option>@foreach($doctors as $d)<option value="{{ $d->id }}" @selected(old('doctor_id',$appointment?->doctor_id)==$d->id)>{{ $d->name }}</option>@endforeach</select></div>
+<div class="col-md-4"><label class="form-label">Date</label><input type="date" name="appointment_date" class="form-control" value="{{ old('appointment_date', optional($appointment?->appointment_date)->format('Y-m-d') ?? date('Y-m-d')) }}" data-sehat-required></div>
+<div class="col-md-4"><label class="form-label">Time</label><input type="time" name="appointment_time" class="form-control" value="{{ old('appointment_time', $appointment?->appointment_time ? substr($appointment->appointment_time,0,5) : '10:00') }}" data-sehat-required></div>
 <div class="col-md-4"><label class="form-label">Status</label><select name="status" class="form-select">@foreach(['scheduled','confirmed','completed','cancelled','no_show'] as $s)<option value="{{ $s }}" @selected(old('status',$appointment?->status??'scheduled')===$s)>{{ ucfirst(str_replace('_',' ',$s)) }}</option>@endforeach</select></div>
 <div class="col-12"><label class="form-label">Reason</label><input name="reason" class="form-control" value="{{ old('reason',$appointment?->reason) }}"></div>
 <div class="col-12"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2">{{ old('notes',$appointment?->notes) }}</textarea></div>
@@ -164,7 +164,7 @@ BLADE);
 w("$base/medicines/_form.blade.php", <<<'BLADE'
 @php($medicine=$medicine??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$medicine?->name) }}" required></div>
+<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$medicine?->name) }}" data-sehat-required></div>
 <div class="col-md-3"><label class="form-label">Category</label><select name="medicine_category_id" class="form-select"><option value="">—</option>@foreach($categories as $c)<option value="{{ $c->id }}" @selected(old('medicine_category_id',$medicine?->medicine_category_id)==$c->id)>{{ $c->name }}</option>@endforeach</select></div>
 <div class="col-md-3"><label class="form-label">Or new category</label><input name="category_name" class="form-control"></div>
 <div class="col-md-6"><label class="form-label">Composition</label><input name="composition" class="form-control" value="{{ old('composition',$medicine?->composition) }}"></div>
@@ -200,9 +200,9 @@ w("$base/prescriptions/create.blade.php", <<<'BLADE'
 <div class="sehat-card">
 <form method="POST" action="{{ route('tenant.prescriptions.store') }}" id="rxForm">@csrf
 <div class="row g-3 mb-3">
-<div class="col-md-4"><label class="form-label">Patient</label><select name="patient_id" class="form-select" required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
-<div class="col-md-4"><label class="form-label">Doctor</label><select name="doctor_id" class="form-select" required><option value="">Select</option>@foreach($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
-<div class="col-md-4"><label class="form-label">Date</label><input type="date" name="prescribed_date" class="form-control" value="{{ date('Y-m-d') }}" required></div>
+<div class="col-md-4"><label class="form-label">Patient</label><select name="patient_id" class="form-select" data-sehat-required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+<div class="col-md-4"><label class="form-label">Doctor</label><select name="doctor_id" class="form-select" data-sehat-required><option value="">Select</option>@foreach($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
+<div class="col-md-4"><label class="form-label">Date</label><input type="date" name="prescribed_date" class="form-control" value="{{ date('Y-m-d') }}" data-sehat-required></div>
 <div class="col-md-6"><label class="form-label">Diagnosis</label><input name="diagnosis" class="form-control"></div>
 <div class="col-md-6"><label class="form-label">Instructions</label><input name="instructions" class="form-control"></div>
 </div>
@@ -217,7 +217,7 @@ w("$base/prescriptions/create.blade.php", <<<'BLADE'
 const medicines = @json($medicines->map(fn($m)=>['id'=>$m->id,'name'=>$m->name]));
 function row(i){
   let opts = medicines.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
-  return `<div class="row g-2 mb-2 rx-row"><div class="col-md-3"><select name="items[${i}][medicine_id]" class="form-select" required><option value="">Medicine</option>${opts}</select></div>
+  return `<div class="row g-2 mb-2 rx-row"><div class="col-md-3"><select name="items[${i}][medicine_id]" class="form-select" data-sehat-required><option value="">Medicine</option>${opts}</select></div>
   <div class="col-md-2"><input name="items[${i}][dosage]" class="form-control" placeholder="Dosage"></div>
   <div class="col-md-2"><input name="items[${i}][frequency]" class="form-control" placeholder="Frequency"></div>
   <div class="col-md-2"><input name="items[${i}][duration]" class="form-control" placeholder="Duration"></div>
@@ -308,9 +308,9 @@ BLADE);
 w("$base/medical-histories/_form.blade.php", <<<'BLADE'
 @php($history=$history??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Patient</label><select name="patient_id" class="form-select" required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}" @selected(old('patient_id',$history?->patient_id ?? $selectedPatient)==$p->id)>{{ $p->name }}</option>@endforeach</select></div>
+<div class="col-md-6"><label class="form-label">Patient</label><select name="patient_id" class="form-select" data-sehat-required><option value="">Select</option>@foreach($patients as $p)<option value="{{ $p->id }}" @selected(old('patient_id',$history?->patient_id ?? $selectedPatient)==$p->id)>{{ $p->name }}</option>@endforeach</select></div>
 <div class="col-md-6"><label class="form-label">Doctor</label><select name="doctor_id" class="form-select"><option value="">—</option>@foreach($doctors as $d)<option value="{{ $d->id }}" @selected(old('doctor_id',$history?->doctor_id)==$d->id)>{{ $d->name }}</option>@endforeach</select></div>
-<div class="col-md-4"><label class="form-label">Visit date</label><input type="date" name="visit_date" class="form-control" value="{{ old('visit_date', optional($history?->visit_date)->format('Y-m-d') ?? date('Y-m-d')) }}" required></div>
+<div class="col-md-4"><label class="form-label">Visit date</label><input type="date" name="visit_date" class="form-control" value="{{ old('visit_date', optional($history?->visit_date)->format('Y-m-d') ?? date('Y-m-d')) }}" data-sehat-required></div>
 <div class="col-md-8"><label class="form-label">Diagnosis</label><input name="diagnosis" class="form-control" value="{{ old('diagnosis',$history?->diagnosis) }}"></div>
 <div class="col-12"><label class="form-label">Treatment details</label><textarea name="treatment_details" class="form-control" rows="3">{{ old('treatment_details',$history?->treatment_details) }}</textarea></div>
 <div class="col-12"><label class="form-label">Allergies</label><textarea name="allergies" class="form-control" rows="2">{{ old('allergies',$history?->allergies) }}</textarea></div>
@@ -358,8 +358,8 @@ w("$base/profile/edit.blade.php", <<<'BLADE'
 <div class="sehat-card">
 <form method="POST" action="{{ route('tenant.profile.update') }}">@csrf @method('PUT')
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">First name</label><input name="first_name" class="form-control" value="{{ old('first_name',$user->first_name) }}" required></div>
-<div class="col-md-6"><label class="form-label">Last name</label><input name="last_name" class="form-control" value="{{ old('last_name',$user->last_name) }}" required></div>
+<div class="col-md-6"><label class="form-label">First name</label><input name="first_name" class="form-control" value="{{ old('first_name',$user->first_name) }}" data-sehat-required></div>
+<div class="col-md-6"><label class="form-label">Last name</label><input name="last_name" class="form-control" value="{{ old('last_name',$user->last_name) }}" data-sehat-required></div>
 <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" value="{{ $user->email }}" disabled></div>
 <div class="col-md-6"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="{{ old('mobile',$user->mobile) }}"></div>
 <div class="col-md-6"><label class="form-label">Subscription ID</label><input class="form-control" value="{{ $user->subscription_id }}" disabled></div>
@@ -378,9 +378,9 @@ w("$base/profile/change-password.blade.php", <<<'BLADE'
 <h1 class="page-title mb-4">Change Password</h1>
 <div class="sehat-card">
 <form method="POST" action="{{ route('tenant.password.change.update') }}">@csrf @method('PUT')
-<div class="mb-3"><label class="form-label">Current password</label><input type="password" name="current_password" class="form-control" required></div>
-<div class="mb-3"><label class="form-label">New password</label><input type="password" name="password" class="form-control" required><div class="form-text">Min 8 chars with upper, lower, number, symbol</div></div>
-<div class="mb-3"><label class="form-label">Confirm password</label><input type="password" name="password_confirmation" class="form-control" required></div>
+<div class="mb-3"><label class="form-label">Current password</label><input type="password" name="current_password" class="form-control" data-sehat-required></div>
+<div class="mb-3"><label class="form-label">New password</label><input type="password" name="password" class="form-control" data-sehat-required><div class="form-text">Min 8 chars with upper, lower, number, symbol</div></div>
+<div class="mb-3"><label class="form-label">Confirm password</label><input type="password" name="password_confirmation" class="form-control" data-sehat-required></div>
 <button class="btn btn-sehat-primary">Update Password</button>
 </form>
 </div>

@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Services\Tenant;
+
+use App\Models\Tenant\Company;
+use App\Models\Tenant\Contractor;
+use App\Models\Tenant\Patient;
+use App\Support\FinancialYear;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+
+class MonthlyPatientReportService
+{
+    /**
+     * @return array{
+     *   month: int,
+     *   year: int,
+     *   month_label: string,
+     *   company_id: ?int,
+     *   contractor_id: ?int,
+     *   company: ?Company,
+     *   contractor: ?Contractor,
+     *   companies: Collection,
+     *   contractors: Collection,
+     *   patients: Collection,
+     *   families: Collection,
+     *   summary: array<string, float|int>
+     * }
+     */
+    public function build(array $filters): array
+    {
+        $month = (int) ($filters['month'] ?? now()->month);
+        $year = (int) ($filters['year'] ?? now()->year);
+        $companyId = ! empty($filters['company_id']) ? (int) $filters['company_id'] : null;
+        $contractorId = ! empty($filters['contractor_id']) ? (int) $filters['contractor_id'] : null;
+
+        $month = max(1, min(12, $month));
+        $year = max(2000, min(2100, $year));
+        $financialYear = (int) ($filters['financial_year'] ?? FinancialYear::startYearForDate(Carbon::create($year, $month, 1)));
+
+        $start = Carbon::create($year, $month, 1)->startOfDay();
+        $end = (clone $start)->endOfMonth();
+
+        $query = Patient::query()
+            ->with(['company', 'contractor', 'parent', 'familyMembers'])
+            ->where(function ($builder) use ($start, $end) {
+                $builder->whereBetween('registration_date', [$start->toDateString(), $end->toDateString()])
+                    ->orWhere(function ($inner) use ($start, $end) {
+                        $inner->whereNull('registration_date')
+                            ->whereBetween('created_at', [$start, $end]);
+                    });
+            })
+            ->orderBy('name');
+
+        if ($companyId) {
+            $query->where('company_id', $companyId);
+        }
+
+        if ($contractorId) {
+            $query->where('contractor_id', $contractorId);
+        }
+
+        $patients = $query->get();
+
+        $families = $this->groupFamilies($patients);
+        $summary = $this->summarize($patients, $families);
+
+        $companies = Company::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
+        $contractorsQuery = Contractor::query()->where('status', 'active')->orderBy('name');
+        if ($companyId) {
+            $contractorsQuery->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId));
+        }
+        $contractors = $contractorsQuery->get(['id', 'name']);
+
+        return [
+            'month' => $month,
+            'year' => $year,
+            'financial_year' => $financialYear,
+            'financial_year_label' => FinancialYear::label($financialYear),
+            'month_label' => $start->format('F Y'),
+            'company_id' => $companyId,
+            'contractor_id' => $contractorId,
+            'company' => $companyId ? Company::query()->find($companyId) : null,
+            'contractor' => $contractorId ? Contractor::query()->find($contractorId) : null,
+            'companies' => $companies,
+            'contractors' => $contractors,
+            'patients' => $patients,
+            'families' => $families,
+            'summary' => $summary,
+            'from' => $start->toDateString(),
+            'to' => $end->toDateString(),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Patient>  $patients
+     * @return Collection<int, array<string, mixed>>
+     */
+    protected function groupFamilies(Collection $patients): Collection
+    {
+        $grouped = [];
+
+        foreach ($patients as $patient) {
+            $head = $patient->isFamilyHead() ? $patient : ($patient->parent ?: $patient);
+            $key = 'family-'.$head->id;
+
+            if (! isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'head' => $head,
+                    'members' => collect(),
+                    'total_charges' => 0.0,
+                    'total_received' => 0.0,
+                    'total_pending' => 0.0,
+                ];
+            }
+
+            $grouped[$key]['members']->push($patient);
+            $charges = (float) ($patient->charges ?? 0);
+            $grouped[$key]['total_charges'] += $charges;
+
+            if (($patient->payment_status ?? '') === 'paid') {
+                $grouped[$key]['total_received'] += $charges;
+            } else {
+                $grouped[$key]['total_pending'] += $charges;
+            }
+        }
+
+        return collect(array_values($grouped))->sortBy(function (array $family) {
+            return mb_strtolower((string) ($family['head']->name ?? ''));
+        })->values();
+    }
+
+    /**
+     * @param  Collection<int, Patient>  $patients
+     * @param  Collection<int, array<string, mixed>>  $families
+     * @return array<string, float|int>
+     */
+    protected function summarize(Collection $patients, Collection $families): array
+    {
+        $totalCharges = (float) $patients->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
+        $totalReceived = (float) $patients
+            ->filter(fn (Patient $p) => ($p->payment_status ?? '') === 'paid')
+            ->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
+        $totalPending = (float) $patients
+            ->filter(fn (Patient $p) => ($p->payment_status ?? '') !== 'paid')
+            ->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
+
+        return [
+            'patients' => $patients->count(),
+            'families' => $families->count(),
+            'total_charges' => round($totalCharges, 2),
+            'total_received' => round($totalReceived, 2),
+            'total_pending' => round($totalPending, 2),
+            'paid_patients' => $patients->where('payment_status', 'paid')->count(),
+            'unpaid_patients' => $patients->filter(fn (Patient $p) => ($p->payment_status ?? '') !== 'paid')->count(),
+        ];
+    }
+}

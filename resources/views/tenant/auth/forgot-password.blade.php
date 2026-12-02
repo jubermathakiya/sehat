@@ -16,12 +16,14 @@
 <form action="{{ route('tenant.password.email') }}" method="POST" data-sehat-loading>
     @csrf
     <div class="mb-3">
-        <label for="tenant_code" class="sehat-form-label">Clinic / Tenant Code</label>
-        <input type="text" name="tenant_code" id="tenant_code" class="form-control sehat-form-control text-uppercase" value="{{ old('tenant_code') }}" required>
+        <label for="tenant_code" class="sehat-form-label">Clinic / Tenant Code <span class="text-danger">*</span></label>
+        <input type="text" name="tenant_code" id="tenant_code" class="form-control sehat-form-control text-uppercase @error('tenant_code') is-invalid @enderror" value="{{ old('tenant_code') }}" data-sehat-required>
+        @error('tenant_code')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="mb-4">
-        <label for="email" class="sehat-form-label">Email</label>
-        <input type="email" name="email" id="email" class="form-control sehat-form-control" value="{{ old('email') }}" required>
+        <label for="email" class="sehat-form-label">Email <span class="text-danger">*</span></label>
+        <input type="email" name="email" id="email" class="form-control sehat-form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" data-sehat-required>
+        @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <button type="submit" class="btn btn-sehat-accent w-100 py-2 mb-3" data-loading-text="Sending…">
         Send OTP
@@ -31,4 +33,3 @@
     </a>
 </form>
 @endsection
-

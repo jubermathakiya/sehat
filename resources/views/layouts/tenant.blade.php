@@ -1,13 +1,17 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Clinic Portal') � {{ $currentTenant->clinic_name ?? 'Sehat' }}</title>
+    <title>@yield('title', 'Clinic Portal') | {{ $currentTenant->clinic_name ?? 'Sehat' }}</title>
+    @include('partials.sehat-favicon')
+    {{-- Match theme overflow before CSS loads (avoids refresh flash); do not zero modal padding-right --}}
+    <style>html{overflow-y:auto;overflow-x:hidden;background-color:#F4F7FB}body{overflow-x:hidden;max-width:100%;background-color:#F4F7FB}</style>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=3" rel="stylesheet">
+    @include('partials.sehat-vendor-styles')
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=57" rel="stylesheet">
     @stack('styles')
 </head>
 <body class="sehat-app">
@@ -17,10 +21,10 @@
             <div class="logo-mark"><i class="bi bi-hospital"></i></div>
             <div class="min-w-0">
                 <div class="brand-text text-truncate">{{ $currentTenant->clinic_name ?? 'Clinic Portal' }}</div>
-                <div class="brand-sub">Doctor Management</div>
+                <div class="brand-sub">Clinic Management</div>
             </div>
         </div>
-        <nav class="sehat-nav">
+        <nav class="sehat-nav" aria-label="Clinic navigation">
             <div class="sehat-nav-section">Overview</div>
             <a href="{{ route('tenant.dashboard') }}" class="sehat-nav-link {{ request()->routeIs('tenant.dashboard') || request()->is('clinic') || request()->is('clinic/dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid"></i> Dashboard
@@ -35,15 +39,21 @@
             <a href="{{ route('tenant.patients.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.patients.*') ? 'active' : '' }}">
                 <i class="bi bi-people"></i> Patients
             </a>
-            <a href="{{ route('tenant.doctors.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.doctors.*') ? 'active' : '' }}">
-                <i class="bi bi-stethoscope"></i> Doctors
-            </a>
-            <a href="{{ route('tenant.appointments.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.appointments.*') ? 'active' : '' }}">
-                <i class="bi bi-calendar-check"></i> Appointments
-            </a>
             <div class="sehat-nav-section">Pharmacy & Records</div>
             <a href="{{ route('tenant.medicines.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicines.*') ? 'active' : '' }}">
                 <i class="bi bi-capsule"></i> Medicines
+            </a>
+            <a href="{{ route('tenant.medicine-inventory.dashboard') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicine-inventory.*') ? 'active' : '' }}">
+                <i class="bi bi-box-seam"></i> Inventory
+            </a>
+            <a href="{{ route('tenant.medicine-purchases.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicine-purchases.*') ? 'active' : '' }}">
+                <i class="bi bi-receipt"></i> Purchases
+            </a>
+            <a href="{{ route('tenant.medicine-suppliers.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicine-suppliers.*') ? 'active' : '' }}">
+                <i class="bi bi-truck"></i> Suppliers
+            </a>
+            <a href="{{ route('tenant.pharmacy-reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.pharmacy-reports.*') ? 'active' : '' }}">
+                <i class="bi bi-clipboard-data"></i> Pharmacy Reports
             </a>
             <a href="{{ route('tenant.prescriptions.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.prescriptions.*') ? 'active' : '' }}">
                 <i class="bi bi-file-medical"></i> Prescriptions
@@ -54,19 +64,7 @@
             <a href="{{ route('tenant.reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.reports.*') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart"></i> Reports
             </a>
-            <div class="sehat-nav-section">Account</div>
-            <a href="{{ route('tenant.profile.edit') }}" class="sehat-nav-link {{ request()->routeIs('tenant.profile.*') || request()->routeIs('tenant.password.change*') ? 'active' : '' }}">
-                <i class="bi bi-person-circle"></i> Profile
-            </a>
         </nav>
-        <div class="p-3 border-top border-light border-opacity-10">
-            <form action="{{ route('tenant.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="sehat-nav-link w-100 text-start">
-                    <i class="bi bi-box-arrow-left"></i> Logout
-                </button>
-            </form>
-        </div>
     </aside>
 
     <div class="sehat-main">
@@ -83,9 +81,75 @@
                     @endif
                 </h1>
             </div>
-            <div class="d-flex align-items-center gap-2 text-muted small flex-shrink-0">
-                <i class="bi bi-person text-sehat-orange"></i>
-                <span>{{ auth('tenant')->user()->first_name ?? '' }} {{ auth('tenant')->user()->last_name ?? '' }}</span>
+            @php
+                $tenantUser = auth('tenant')->user();
+                $tenantUserName = trim(($tenantUser->first_name ?? '') . ' ' . ($tenantUser->last_name ?? '')) ?: 'Account';
+                $tenantUserEmail = $tenantUser->email ?? '';
+                $tenantInitials = collect(preg_split('/\s+/', $tenantUserName))
+                    ->filter()
+                    ->take(2)
+                    ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                    ->implode('') ?: 'U';
+            @endphp
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                @if(!empty($financialYearLabel))
+                    <a href="{{ route('tenant.financial-year.edit') }}" class="sehat-fy-chip" title="Financial year {{ $financialYearLabel }}">
+                        <i class="bi bi-calendar3"></i>
+                        <span>FY {{ $financialYearLabel }}</span>
+                    </a>
+                @endif
+            <div class="dropdown sehat-user-menu flex-shrink-0">
+                <button
+                    type="button"
+                    class="sehat-user-menu-toggle sehat-user-menu-toggle--icon"
+                    id="tenantUserMenu"
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="true"
+                    aria-expanded="false"
+                    aria-label="{{ $tenantUserName }}"
+                    title="{{ $tenantUserName }}"
+                >
+                    <span class="sehat-user-avatar" aria-hidden="true">
+                        <i class="bi bi-person-fill"></i>
+                    </span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end sehat-user-dropdown" aria-labelledby="tenantUserMenu">
+                    <li>
+                        <div class="sehat-user-dropdown-header">
+                            <span class="sehat-user-dropdown-avatar" aria-hidden="true">{{ $tenantInitials }}</span>
+                            <span class="sehat-user-dropdown-meta">
+                                <span class="sehat-user-dropdown-name">{{ $tenantUserName }}</span>
+                                @if($tenantUserEmail)
+                                    <span class="sehat-user-dropdown-email">{{ $tenantUserEmail }}</span>
+                                @endif
+                            </span>
+                        </div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item {{ request()->routeIs('tenant.profile.*') || request()->routeIs('tenant.password.change*') ? 'active' : '' }}" href="{{ route('tenant.profile.edit') }}">
+                            <i class="bi bi-person-circle"></i>
+                            <span>Profile</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item {{ request()->routeIs('tenant.financial-year.*') ? 'active' : '' }}" href="{{ route('tenant.financial-year.edit') }}">
+                            <i class="bi bi-calendar3"></i>
+                            <span>Financial Year</span>
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form action="{{ route('tenant.logout') }}" method="POST" data-sehat-confirm-logout>
+                            @csrf
+                            <button type="submit" class="dropdown-item sehat-dropdown-logout">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
             </div>
         </header>
 
@@ -108,23 +172,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
-            @if(isset($errors) && $errors->any())
-                <div class="alert sehat-alert sehat-alert-danger" role="alert">
-                    <strong>Please fix the following:</strong>
-                    <ul class="mb-0 mt-1 ps-3">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
             @yield('content')
         </main>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{{ asset('assets/js/sehat-app.js') }}"></script>
+@include('partials.sehat-vendor-scripts')
+<script src="{{ asset('assets/js/sehat-app.js') }}?v=34"></script>
 @stack('scripts')
 </body>
 </html>

@@ -3,18 +3,25 @@
 @section('page_title', 'Edit Plan')
 @section('content')
 <div class="sehat-page-header">
-    <h2>Edit {{ $plan->name }}</h2>
-    <a href="{{ route('superadmin.plans.index') }}" class="btn btn-sehat-ghost">Back</a>
+    <div>
+        <h1 class="page-title">Edit {{ $plan->name }}</h1>
+        <p class="sehat-page-subtitle mb-0">Update plan pricing and limits</p>
+    </div>
 </div>
 <div class="sehat-card">
-    <div class="sehat-card-body">
-        <form action="{{ route('superadmin.plans.update', $plan) }}" method="POST" data-sehat-loading>
-            @csrf @method('PUT')
-            @include('superadmin.plans._form', ['plan' => $plan])
-            <div class="mt-4">
-                <button type="submit" class="btn btn-sehat-primary" data-loading-text="Updating…">Update Plan</button>
-            </div>
-        </form>
-    </div>
+    <form action="{{ route('superadmin.plans.update', $plan) }}"
+          method="POST"
+          data-sehat-ajax
+          data-sehat-validate
+          data-sehat-redirect="{{ route('superadmin.plans.index') }}"
+          data-loading-text="Updating…">
+        @csrf
+        @method('PUT')
+        @include('superadmin.plans._form', ['plan' => $plan, 'mode' => 'edit'])
+        <div class="sehat-form-actions">
+            <a href="{{ route('superadmin.plans.index') }}" class="btn btn-sehat-ghost">Cancel</a>
+            <button type="submit" class="btn btn-sehat-primary">Update Plan</button>
+        </div>
+    </form>
 </div>
 @endsection

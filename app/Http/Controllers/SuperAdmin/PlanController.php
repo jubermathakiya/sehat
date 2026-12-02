@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\SuperAdmin;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Central\SubscriptionPlan;
 use Illuminate\Http\Request;
@@ -10,15 +11,41 @@ use Illuminate\Validation\Rule;
 
 class PlanController extends Controller
 {
-    public function index()
-    {
-        $plans = SubscriptionPlan::latest()->paginate(15);
+    use HandlesAjax;
 
-        return view('superadmin.plans.index', compact('plans'));
+    public function index(Request $request)
+    {
+        $query = SubscriptionPlan::latest();
+
+        if ($q = $request->get('q')) {
+            $query->where('name', 'like', "%{$q}%");
+        }
+
+        if ($status = $request->get('status')) {
+            $query->where('status', $status);
+        }
+
+        $plans = $query->paginate(15)->withQueryString();
+
+        return $this->indexResponse(
+            $request,
+            'superadmin.plans.index',
+            'superadmin.plans._table',
+            compact('plans')
+        );
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        if ($this->wantsSehatAjax($request)) {
+            return response()
+                ->view('superadmin.plans._form_modal', [
+                    'plan' => null,
+                    'mode' => 'create',
+                ])
+                ->header('Cache-Control', 'no-store');
+        }
+
         return view('superadmin.plans.create');
     }
 
@@ -27,17 +54,30 @@ class PlanController extends Controller
         $data = $this->validated($request);
         $data['slug'] = Str::slug($data['name']).'-'.Str::random(4);
         $data['available_modules'] = $request->input('available_modules', [
-            'companies', 'contractors', 'patients', 'doctors', 'appointments',
+            'companies', 'contractors', 'patients',
             'medicines', 'prescriptions', 'medical_histories', 'reports',
         ]);
 
         SubscriptionPlan::create($data);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Plan created.');
+        }
+
         return redirect()->route('superadmin.plans.index')->with('success', 'Plan created.');
     }
 
-    public function edit(SubscriptionPlan $plan)
+    public function edit(Request $request, SubscriptionPlan $plan)
     {
+        if ($this->wantsSehatAjax($request)) {
+            return response()
+                ->view('superadmin.plans._form_modal', [
+                    'plan' => $plan,
+                    'mode' => 'edit',
+                ])
+                ->header('Cache-Control', 'no-store');
+        }
+
         return view('superadmin.plans.edit', compact('plan'));
     }
 
@@ -46,16 +86,28 @@ class PlanController extends Controller
         $data = $this->validated($request, $plan->id);
         $plan->update($data);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Plan updated.');
+        }
+
         return redirect()->route('superadmin.plans.index')->with('success', 'Plan updated.');
     }
 
-    public function destroy(SubscriptionPlan $plan)
+    public function destroy(Request $request, SubscriptionPlan $plan)
     {
         if ($plan->customers()->exists()) {
+            if ($this->wantsSehatAjax($request)) {
+                return $this->ajaxError('Cannot delete a plan assigned to customers.');
+            }
+
             return back()->with('error', 'Cannot delete a plan assigned to customers.');
         }
 
         $plan->delete();
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Plan deleted.');
+        }
 
         return redirect()->route('superadmin.plans.index')->with('success', 'Plan deleted.');
     }

@@ -2,12 +2,28 @@
 @section('title','Medical History')
 @section('page_title', 'Medical History')
 @section('content')
-<div class="sehat-page-header"><div><h1 class="page-title">Medical History</h1></div><a href="{{ route('tenant.medical-histories.create') }}" class="btn btn-sehat-primary">Add Record</a></div>
-<div class="sehat-card">
-<table class="table sehat-table"><thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th></th></tr></thead><tbody>
-@forelse($histories as $history)
-<tr><td>{{ $history->visit_date->format('d M Y') }}</td><td>{{ $history->patient?->name }}</td><td>{{ $history->doctor?->name?:'—' }}</td><td>{{ $history->diagnosis }}</td>
-<td class="text-end"><a href="{{ route('tenant.medical-histories.edit',$history) }}" class="btn btn-sm btn-outline-primary">Edit</a></td></tr>
-@empty<tr><td colspan="5" class="text-center text-muted">No records</td></tr>@endforelse
-</tbody></table>{{ $histories->links() }}</div>
+<div class="sehat-card sehat-list-panel">
+    <div class="sehat-list-toolbar">
+        <div class="sehat-list-heading">
+            <h1 class="page-title">Medical History</h1>
+            <p class="sehat-page-subtitle mb-0">View and manage medical history records</p>
+        </div>
+        <div class="sehat-list-controls">
+            <form class="sehat-list-filters" method="GET" data-sehat-filter id="medicalHistoriesFilter">
+                <input name="q" value="{{ request('q') }}" class="form-control sehat-search-input" placeholder="Search patient/diagnosis" autocomplete="off">
+                <button type="submit" class="btn btn-sehat-outline">Search</button>
+                <button type="button" class="btn btn-sehat-ghost" data-sehat-filter-reset>Reset</button>
+            </form>
+            <a href="{{ route('tenant.medical-histories.create') }}" class="btn btn-sehat-primary"><i class="bi bi-plus-lg"></i> Add Record</a>
+        </div>
+    </div>
+
+    <div id="sehat-list"
+         data-sehat-list
+         data-url="{{ route('tenant.medical-histories.index') }}"
+         data-sehat-filter="#medicalHistoriesFilter"
+         data-page="{{ $histories->currentPage() }}">
+        @include('tenant.medical-histories._table', ['histories' => $histories])
+    </div>
+</div>
 @endsection

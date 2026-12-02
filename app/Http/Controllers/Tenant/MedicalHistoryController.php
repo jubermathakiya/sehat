@@ -2,40 +2,47 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
-use App\Models\Tenant\Doctor;
 use App\Models\Tenant\MedicalHistory;
 use App\Models\Tenant\Patient;
+use App\Support\FinancialYear;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MedicalHistoryController extends Controller
 {
+    use HandlesAjax;
+
     public function index(Request $request)
     {
-        $query = MedicalHistory::with(['patient', 'doctor'])->latest('visit_date');
+        $query = MedicalHistory::with(['patient'])->latest('visit_date');
         if ($q = $request->get('q')) {
             $query->whereHas('patient', fn ($p) => $p->where('name', 'like', "%{$q}%"))
                 ->orWhere('diagnosis', 'like', "%{$q}%");
         }
         $histories = $query->paginate(15)->withQueryString();
 
-        return view('tenant.medical-histories.index', compact('histories'));
+        return $this->indexResponse(
+            $request,
+            'tenant.medical-histories.index',
+            'tenant.medical-histories._table',
+            compact('histories')
+        );
     }
 
     public function create(Request $request)
     {
         $patients = Patient::where('status', 'active')->orderBy('name')->get();
-        $doctors = Doctor::where('status', 'active')->orderBy('name')->get();
         $selectedPatient = $request->get('patient_id');
 
-        return view('tenant.medical-histories.create', compact('patients', 'doctors', 'selectedPatient'));
+        return view('tenant.medical-histories.create', compact('patients', 'selectedPatient'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'patient_id' => ['required', 'exists:tenant.patients,id'],
-            'doctor_id' => ['nullable', 'exists:tenant.doctors,id'],
+            'patient_id' => ['required', Rule::exists('tenant.patients', 'id')->where('financial_year', FinancialYear::selected())],
             'visit_date' => ['required', 'date'],
             'diagnosis' => ['nullable', 'string'],
             'treatment_details' => ['nullable', 'string'],
@@ -58,26 +65,27 @@ class MedicalHistoryController extends Controller
             ]);
         }
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Medical history saved.');
+        }
+
         return redirect()->route('tenant.medical-histories.index')->with('success', 'Medical history saved.');
     }
 
     public function edit(MedicalHistory $medical_history)
     {
         $patients = Patient::where('status', 'active')->orderBy('name')->get();
-        $doctors = Doctor::where('status', 'active')->orderBy('name')->get();
 
         return view('tenant.medical-histories.edit', [
             'history' => $medical_history,
             'patients' => $patients,
-            'doctors' => $doctors,
         ]);
     }
 
     public function update(Request $request, MedicalHistory $medical_history)
     {
         $data = $request->validate([
-            'patient_id' => ['required', 'exists:tenant.patients,id'],
-            'doctor_id' => ['nullable', 'exists:tenant.doctors,id'],
+            'patient_id' => ['required', Rule::exists('tenant.patients', 'id')->where('financial_year', FinancialYear::selected())],
             'visit_date' => ['required', 'date'],
             'diagnosis' => ['nullable', 'string'],
             'treatment_details' => ['nullable', 'string'],
@@ -87,12 +95,20 @@ class MedicalHistoryController extends Controller
 
         $medical_history->update($data);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Medical history updated.');
+        }
+
         return redirect()->route('tenant.medical-histories.index')->with('success', 'Medical history updated.');
     }
 
-    public function destroy(MedicalHistory $medical_history)
+    public function destroy(Request $request, MedicalHistory $medical_history)
     {
         $medical_history->delete();
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Record deleted.');
+        }
 
         return redirect()->route('tenant.medical-histories.index')->with('success', 'Record deleted.');
     }

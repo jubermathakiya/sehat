@@ -5,9 +5,23 @@
 <div class="sehat-page-header">
     <div>
         <h1 class="page-title">Add Medical History</h1>
+        <p class="sehat-page-subtitle mb-0">Record a patient visit</p>
     </div>
 </div>
 <div class="sehat-card">
-<form method="POST" action="{{ route('tenant.medical-histories.store') }}" enctype="multipart/form-data">@csrf @include('tenant.medical-histories._form')
-<div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top"><button type="submit" class="btn btn-sehat-primary">Save</button></div></form></div>
+    <form method="POST"
+          action="{{ route('tenant.medical-histories.store') }}"
+          enctype="multipart/form-data"
+          data-sehat-ajax
+          data-sehat-validate
+          data-sehat-redirect="{{ route('tenant.medical-histories.index') }}"
+          data-loading-text="Saving…">
+        @csrf
+        @include('tenant.medical-histories._form', ['history' => null])
+        <div class="sehat-form-actions">
+            <a href="{{ route('tenant.medical-histories.index') }}" class="btn btn-sehat-ghost">Cancel</a>
+            <button type="submit" class="btn btn-sehat-primary">Save</button>
+        </div>
+    </form>
+</div>
 @endsection

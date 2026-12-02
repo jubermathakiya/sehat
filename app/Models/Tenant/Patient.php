@@ -2,14 +2,37 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Concerns\BelongsToFinancialYear;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Patient extends TenantModel
 {
+    use BelongsToFinancialYear;
+    public const RELATIONS = [
+        'wife' => 'Wife',
+        'husband' => 'Husband',
+        'son' => 'Son',
+        'daughter' => 'Daughter',
+        'father' => 'Father',
+        'mother' => 'Mother',
+        'other' => 'Other',
+    ];
+
+    public const PAYMENT_STATUSES = [
+        'paid' => 'Paid',
+        'unpaid' => 'Unpaid',
+    ];
+
+    public const PAYMENT_TYPES = [
+        'cash' => 'Cash',
+        'online' => 'Online',
+    ];
+
     protected $fillable = [
-        'patient_code', 'name', 'gender', 'date_of_birth', 'age', 'mobile', 'email',
-        'address', 'blood_group', 'allergies', 'contractor_id', 'charges',
+        'patient_code', 'name', 'gender', 'date_of_birth', 'mobile', 'email',
+        'address', 'blood_group', 'allergies', 'company_id', 'contractor_id', 'charges',
+        'payment_status', 'payment_type',
         'registration_date', 'parent_patient_id', 'family_relation', 'status', 'notes',
     ];
 
@@ -20,6 +43,11 @@ class Patient extends TenantModel
             'registration_date' => 'date',
             'charges' => 'decimal:2',
         ];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function contractor(): BelongsTo
@@ -34,12 +62,7 @@ class Patient extends TenantModel
 
     public function familyMembers(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_patient_id');
-    }
-
-    public function appointments(): HasMany
-    {
-        return $this->hasMany(Appointment::class);
+        return $this->hasMany(self::class, 'parent_patient_id')->orderBy('name');
     }
 
     public function prescriptions(): HasMany
@@ -49,11 +72,100 @@ class Patient extends TenantModel
 
     public function medicalHistories(): HasMany
     {
-        return $this->hasMany(MedicalHistory::class);
+        return $this->hasMany(MedicalHistory::class)->latest('visit_date');
     }
 
     public function documents(): HasMany
     {
         return $this->hasMany(PatientDocument::class);
+    }
+
+    public function isFamilyHead(): bool
+    {
+        return $this->parent_patient_id === null;
+    }
+
+    public function isLocal(): bool
+    {
+        return $this->company_id === null && $this->contractor_id === null;
+    }
+
+    public static function defaultPaymentStatusForMode(?string $mode): string
+    {
+        return $mode === 'local' ? 'paid' : 'unpaid';
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return self::PAYMENT_STATUSES[$this->payment_status] ?? ucfirst((string) $this->payment_status);
+    }
+
+    public function paymentTypeLabel(): string
+    {
+        if (! $this->payment_type) {
+            return '';
+        }
+
+        return self::PAYMENT_TYPES[$this->payment_type] ?? ucfirst((string) $this->payment_type);
+    }
+
+    public function registrationMode(): string
+    {
+        if ($this->isLocal()) {
+            return 'local';
+        }
+
+        return $this->contractor_id ? 'contractor' : 'direct';
+    }
+
+    public function registrationModeLabel(): string
+    {
+        return match ($this->registrationMode()) {
+            'local' => 'Local Patient',
+            'contractor' => 'Company + Contractor',
+            default => 'Company Patient',
+        };
+    }
+
+    public function familyHead(): ?self
+    {
+        return $this->isFamilyHead() ? $this : $this->parent;
+    }
+
+    public function relationLabel(): string
+    {
+        if ($this->isFamilyHead()) {
+            return 'Head of Family';
+        }
+
+        return self::RELATIONS[$this->family_relation] ?? ucfirst((string) $this->family_relation);
+    }
+
+    /**
+     * True when assigning $parentId to this patient would create a cycle.
+     */
+    public static function wouldCreateCycle(?int $patientId, ?int $parentId): bool
+    {
+        if (! $parentId) {
+            return false;
+        }
+
+        if ($patientId && (int) $patientId === (int) $parentId) {
+            return true;
+        }
+
+        $current = static::withoutGlobalScope('financial_year')->find($parentId);
+        $guard = 0;
+
+        while ($current && $guard++ < 100) {
+            if ($patientId && (int) $current->id === (int) $patientId) {
+                return true;
+            }
+            $current = $current->parent_patient_id
+                ? static::withoutGlobalScope('financial_year')->find($current->parent_patient_id)
+                : null;
+        }
+
+        return false;
     }
 }

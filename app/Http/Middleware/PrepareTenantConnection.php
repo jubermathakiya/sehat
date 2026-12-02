@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Central\Customer;
 use App\Services\Tenant\TenantConnectionManager;
+use App\Support\FinancialYear;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +33,11 @@ class PrepareTenantConnection
             $this->connections->connect($customer);
             $request->attributes->set('tenant', $customer);
             view()->share('currentTenant', $customer);
+
+            $financialYear = FinancialYear::selected();
+            view()->share('financialYear', $financialYear);
+            view()->share('financialYearLabel', FinancialYear::label($financialYear));
+            view()->share('financialYearPeriod', FinancialYear::periodText($financialYear));
         }
 
         return $next($request);

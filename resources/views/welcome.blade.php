@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sehat � Doctor Management SaaS</title>
+    <title>Sehat | Clinic Management SaaS</title>
+    @include('partials.sehat-favicon')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=3" rel="stylesheet">
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=7" rel="stylesheet">
 </head>
 <body>
 <div class="sehat-landing">
@@ -17,7 +18,7 @@
             </span>
         </div>
         <h1>Sehat</h1>
-        <p>Modern multi-clinic doctor management � appointments, patients, prescriptions, and reporting in one secure platform.</p>
+        <p>Modern multi-clinic management — patients, prescriptions, medical records, and reporting in one secure platform.</p>
         <div class="sehat-landing-cta">
             <a href="{{ route('superadmin.login') }}" class="btn btn-lg btn-sehat-primary px-4">
                 <i class="bi bi-shield-lock me-2"></i> Super Admin Login

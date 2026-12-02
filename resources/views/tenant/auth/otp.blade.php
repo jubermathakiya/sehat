@@ -13,7 +13,7 @@
 @endsection
 
 @section('content')
-<form action="{{ route('tenant.password.otp.verify') }}" method="POST" data-sehat-loading>
+<form action="{{ route('tenant.otp.verify') }}" method="POST" data-sehat-loading>
     @csrf
     @if(isset($tenant_code))
         <input type="hidden" name="tenant_code" value="{{ $tenant_code }}">
@@ -25,9 +25,10 @@
 
     <div class="sehat-otp-group mb-3" data-sehat-otp data-sehat-otp-target="#otp">
         @for($i = 0; $i < 6; $i++)
-            <input type="text" class="sehat-otp-input" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" aria-label="Digit {{ $i + 1 }}">
+            <input type="text" class="sehat-otp-input" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit {{ $i + 1 }}">
         @endfor
     </div>
+    @error('otp')<div class="invalid-feedback d-block text-center mb-2">{{ $message }}</div>@enderror
 
     <p class="text-center small text-muted mb-3" data-sehat-otp-countdown data-seconds="{{ $otpExpiresIn ?? 120 }}">Resend available soon…</p>
 
@@ -36,7 +37,7 @@
     </button>
 </form>
 <div class="text-center">
-    <form action="{{ route('tenant.password.otp.resend') }}" method="POST">
+    <form action="{{ route('tenant.otp.resend') }}" method="POST">
         @csrf
         @if(isset($tenant_code))<input type="hidden" name="tenant_code" value="{{ $tenant_code }}">@endif
         @if(isset($email))<input type="hidden" name="email" value="{{ $email }}">@endif

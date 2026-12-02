@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\SuperAdmin;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Central\AccountLog;
 use App\Models\Central\Customer;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
+    use HandlesAjax;
+
     public function __construct(protected CustomerService $customers) {}
 
     public function index(Request $request)
@@ -34,7 +37,12 @@ class CustomerController extends Controller
 
         $customers = $query->paginate(15)->withQueryString();
 
-        return view('superadmin.customers.index', compact('customers'));
+        return $this->indexResponse(
+            $request,
+            'superadmin.customers.index',
+            'superadmin.customers._table',
+            compact('customers')
+        );
     }
 
     public function create()
@@ -66,10 +74,21 @@ class CustomerController extends Controller
 
         try {
             $customer = $this->customers->create($data, true);
+            $message = 'Customer created and database provisioned successfully. Tenant code: '.$customer->tenant_code;
 
-            return redirect()->route('superadmin.customers.show', $customer)
-                ->with('success', 'Customer created and database provisioned successfully. Tenant code: '.$customer->tenant_code);
+            if ($this->wantsSehatAjax($request)) {
+                return $this->ajaxSuccess($message, [
+                    'redirect' => route('superadmin.customers.show', $customer),
+                    'data' => ['id' => $customer->id, 'tenant_code' => $customer->tenant_code],
+                ]);
+            }
+
+            return redirect()->route('superadmin.customers.show', $customer)->with('success', $message);
         } catch (\Throwable $e) {
+            if ($this->wantsSehatAjax($request)) {
+                return $this->ajaxError('Provisioning failed: '.$e->getMessage(), [], 422);
+            }
+
             return back()->withInput()->with('error', 'Provisioning failed: '.$e->getMessage());
         }
     }
@@ -115,13 +134,23 @@ class CustomerController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Customer updated.', [
+                'redirect' => route('superadmin.customers.show', $customer),
+            ]);
+        }
+
         return redirect()->route('superadmin.customers.show', $customer)->with('success', 'Customer updated.');
     }
 
-    public function destroy(Customer $customer)
+    public function destroy(Request $request, Customer $customer)
     {
         $customer->update(['account_status' => 'inactive']);
         $customer->delete();
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Customer archived (soft deleted). Database retained.');
+        }
 
         return redirect()->route('superadmin.customers.index')->with('success', 'Customer archived (soft deleted). Database retained.');
     }
@@ -136,6 +165,12 @@ class CustomerController extends Controller
 
         $this->customers->renew($customer, $data['billing_cycle'], $data['discount'] ?? 0, $data['notes'] ?? null);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Subscription renewed and access restored.', [
+                'redirect' => route('superadmin.customers.show', $customer),
+            ]);
+        }
+
         return back()->with('success', 'Subscription renewed and access restored.');
     }
 
@@ -147,7 +182,6 @@ class CustomerController extends Controller
 
         $customer->update(['password' => $data['password']]);
 
-        // Best-effort update tenant admin password if DB ready
         try {
             app(\App\Services\Tenant\TenantConnectionManager::class)->connect($customer->load('database'));
             \App\Models\Tenant\User::where('email', $customer->email)->update([
@@ -164,6 +198,10 @@ class CustomerController extends Controller
             'description' => 'Customer login password reset by super admin',
             'ip_address' => $request->ip(),
         ]);
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Password reset successfully.');
+        }
 
         return back()->with('success', 'Password reset successfully.');
     }

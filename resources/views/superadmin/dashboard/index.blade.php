@@ -34,45 +34,48 @@
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="sehat-card">
-            <div class="sehat-card-header">
-                <span>Recent Customers</span>
-                <a href="{{ route('superadmin.customers.index') }}" class="btn btn-sm btn-sehat-outline">View all</a>
-            </div>
-            <div class="sehat-card-body p-0">
-                <div class="sehat-table-wrap">
-                    <table class="table table-hover mb-0">
-                        <thead>
-                            <tr>
-                                <th>Clinic</th>
-                                <th>Code</th>
-                                <th>Plan</th>
-                                <th>Status</th>
-                                <th>Joined</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentCustomers ?? [] as $customer)
-                                <tr>
-                                    <td>
-                                        <a href="{{ route('superadmin.customers.show', $customer) }}" class="text-decoration-none fw-semibold text-sehat-navy">
-                                            {{ $customer->clinic_name }}
-                                        </a>
-                                        <div class="small text-muted">{{ $customer->email }}</div>
-                                    </td>
-                                    <td><code>{{ $customer->tenant_code }}</code></td>
-                                    <td>{{ $customer->plan->name ?? '—' }}</td>
-                                    <td>
-                                        @include('partials.sehat-status-badge', ['status' => $customer->account_status])
-                                    </td>
-                                    <td class="text-muted small">{{ $customer->created_at?->format('M d, Y') }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="5" class="text-center text-muted py-4">No customers yet.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        <div class="sehat-card sehat-list-panel">
+            <div class="sehat-list-toolbar mb-2">
+                <div class="sehat-list-heading">
+                    <h2 class="page-title">Recent Customers</h2>
+                    <p class="sehat-page-subtitle mb-0">Latest clinic registrations</p>
                 </div>
+                <div class="sehat-list-controls">
+                    <a href="{{ route('superadmin.customers.index') }}" class="btn btn-sehat-outline">View all</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table sehat-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Clinic</th>
+                            <th>Code</th>
+                            <th>Plan</th>
+                            <th>Status</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($recentCustomers ?? [] as $customer)
+                            <tr>
+                                <td>
+                                    <a href="{{ route('superadmin.customers.show', $customer) }}" class="text-decoration-none fw-semibold text-sehat-navy">
+                                        {{ $customer->clinic_name }}
+                                    </a>
+                                    <div class="small text-muted">{{ $customer->email }}</div>
+                                </td>
+                                <td><code>{{ $customer->tenant_code }}</code></td>
+                                <td>{{ $customer->plan->name ?? '—' }}</td>
+                                <td>
+                                    @include('partials.sehat-status-badge', ['status' => $customer->account_status])
+                                </td>
+                                <td class="text-muted small">{{ $customer->created_at?->format('M d, Y') }}</td>
+                            </tr>
+                        @empty
+                            <tr class="sehat-empty-row"><td colspan="5" class="text-center text-muted">No customers yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>

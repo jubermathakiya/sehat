@@ -2,30 +2,75 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
-use App\Models\Tenant\Appointment;
-use App\Models\Tenant\Doctor;
-use App\Models\Tenant\Patient;
-use App\Models\Tenant\Prescription;
+use App\Services\Tenant\MonthlyPatientReportService;
+use App\Support\FinancialYear;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
+    use HandlesAjax;
+
+    public function __construct(
+        protected MonthlyPatientReportService $reports,
+    ) {}
+
     public function index(Request $request)
     {
-        $from = $request->get('from', now()->startOfMonth()->toDateString());
-        $to = $request->get('to', now()->toDateString());
+        $filters = $this->filters($request);
+        $report = $this->reports->build($filters);
 
-        $summary = [
-            'patients' => Patient::whereBetween('created_at', [$from, $to.' 23:59:59'])->count(),
-            'appointments' => Appointment::whereBetween('appointment_date', [$from, $to])->count(),
-            'prescriptions' => Prescription::whereBetween('prescribed_date', [$from, $to])->count(),
+        return $this->indexResponse(
+            $request,
+            'tenant.reports.index',
+            'tenant.reports._results',
+            $report
+        );
+    }
+
+    public function pdf(Request $request)
+    {
+        $filters = $this->filters($request);
+        $report = $this->reports->build($filters);
+
+        $clinicName = null;
+        if (app()->bound('currentTenant') && app('currentTenant')) {
+            $clinicName = app('currentTenant')->clinic_name ?? null;
+        }
+
+        $pdf = Pdf::loadView('tenant.reports.pdf', array_merge($report, [
+            'clinicName' => $clinicName ?: 'Sehat Healthcare',
+            'generatedAt' => now(),
+        ]))->setPaper('a4', 'portrait');
+
+        $filename = 'monthly-report-'.$report['year'].'-'.str_pad((string) $report['month'], 2, '0', STR_PAD_LEFT).'.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    /**
+     * @return array{month: int, year: int, financial_year: int, company_id: ?int, contractor_id: ?int}
+     */
+    protected function filters(Request $request): array
+    {
+        $request->validate([
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'company_id' => ['nullable', 'exists:tenant.companies,id'],
+            'contractor_id' => ['nullable', 'exists:tenant.contractors,id'],
+        ]);
+
+        $financialYear = FinancialYear::selected();
+        $month = (int) $request->get('month', now()->month);
+        $month = max(1, min(12, $month));
+
+        return [
+            'month' => $month,
+            'year' => FinancialYear::calendarYearForMonth($financialYear, $month),
+            'financial_year' => $financialYear,
+            'company_id' => $request->filled('company_id') ? (int) $request->get('company_id') : null,
+            'contractor_id' => $request->filled('contractor_id') ? (int) $request->get('contractor_id') : null,
         ];
-
-        $doctorWise = Doctor::withCount([
-            'appointments' => fn ($q) => $q->whereBetween('appointment_date', [$from, $to]),
-        ])->orderBy('name')->get();
-
-        return view('tenant.reports.index', compact('summary', 'doctorWise', 'from', 'to'));
     }
 }

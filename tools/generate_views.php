@@ -63,7 +63,7 @@ BLADE);
 w("$base/companies/_form.blade.php", <<<'BLADE'
 @php($company=$company??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Company name</label><input name="name" class="form-control" value="{{ old('name',$company?->name) }}" required></div>
+<div class="col-md-6"><label class="form-label">Company name</label><input name="name" class="form-control" value="{{ old('name',$company?->name) }}" data-sehat-required></div>
 <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select"><option value="active" @selected(old('status',$company?->status??'active')==='active')>Active</option><option value="inactive" @selected(old('status',$company?->status)==='inactive')>Inactive</option></select></div>
 <div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2">{{ old('address',$company?->address) }}</textarea></div>
 <div class="col-md-6"><label class="form-label">Logo</label><input type="file" name="logo" class="form-control" accept="image/*"></div>
@@ -121,13 +121,13 @@ BLADE);
 w("$base/contractors/_form.blade.php", <<<'BLADE'
 @php($contractor=$contractor??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$contractor?->name) }}" required></div>
-<div class="col-md-3"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="{{ old('mobile',$contractor?->mobile) }}" required></div>
+<div class="col-md-6"><label class="form-label">Name</label><input name="name" class="form-control" value="{{ old('name',$contractor?->name) }}" data-sehat-required></div>
+<div class="col-md-3"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="{{ old('mobile',$contractor?->mobile) }}" data-sehat-required></div>
 <div class="col-md-3"><label class="form-label">Alternate mobile</label><input name="alternate_mobile" class="form-control" value="{{ old('alternate_mobile',$contractor?->alternate_mobile) }}"></div>
 <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="{{ old('email',$contractor?->email) }}"></div>
 <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select"><option value="active" @selected(old('status',$contractor?->status??'active')==='active')>Active</option><option value="inactive" @selected(old('status',$contractor?->status)==='inactive')>Inactive</option></select></div>
 <div class="col-12"><label class="form-label">Associated companies</label>
-<select name="companies[]" class="form-select" multiple required size="5">
+<select name="companies[]" class="form-select" multiple data-sehat-required size="5">
 @foreach($companies as $company)
 <option value="{{ $company->id }}" @selected(collect(old('companies',$contractor?->companies?->pluck('id')->all()??[]))->contains($company->id))>{{ $company->name }}</option>
 @endforeach
@@ -149,8 +149,8 @@ w("$base/patients/index.blade.php", <<<'BLADE'
 <tr>
 <td><code>{{ $patient->patient_code }}</code></td>
 <td>{{ $patient->name }}</td>
-<td>{{ $patient->contractor?->name ?? 'â€”' }}</td>
-<td>â‚¹{{ number_format($patient->charges,2) }}</td>
+<td>{{ $patient->contractor?->name ?? '—' }}</td>
+<td>?{{ number_format($patient->charges,2) }}</td>
 <td>{{ $patient->mobile }}</td>
 <td class="text-end"><a href="{{ route('tenant.patients.show',$patient) }}" class="btn btn-sm btn-outline-secondary">View</a>
 <a href="{{ route('tenant.patients.edit',$patient) }}" class="btn btn-sm btn-outline-primary">Edit</a></td>
@@ -186,14 +186,13 @@ BLADE);
 w("$base/patients/_form.blade.php", <<<'BLADE'
 @php($patient=$patient??null)
 <div class="row g-3">
-<div class="col-md-6"><label class="form-label">Patient name</label><input name="name" class="form-control" value="{{ old('name',$patient?->name) }}" required></div>
-<div class="col-md-3"><label class="form-label">Gender</label><select name="gender" class="form-select"><option value="">â€”</option>@foreach(['male','female','other'] as $g)<option value="{{ $g }}" @selected(old('gender',$patient?->gender)===$g)>{{ ucfirst($g) }}</option>@endforeach</select></div>
-<div class="col-md-3"><label class="form-label">Age</label><input type="number" name="age" class="form-control" value="{{ old('age',$patient?->age) }}"></div>
+<div class="col-md-6"><label class="form-label">Patient name</label><input name="name" class="form-control" value="{{ old('name',$patient?->name) }}" data-sehat-required></div>
+<div class="col-md-3"><label class="form-label">Gender</label><select name="gender" class="form-select"><option value="">—</option>@foreach(['male','female','other'] as $g)<option value="{{ $g }}" @selected(old('gender',$patient?->gender)===$g)>{{ ucfirst($g) }}</option>@endforeach</select></div>
 <div class="col-md-4"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="{{ old('mobile',$patient?->mobile) }}"></div>
 <div class="col-md-4"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="{{ old('email',$patient?->email) }}"></div>
 <div class="col-md-4"><label class="form-label">Blood group</label><input name="blood_group" class="form-control" value="{{ old('blood_group',$patient?->blood_group) }}"></div>
 <div class="col-md-6"><label class="form-label">Contractor</label>
-<select name="contractor_id" class="form-select"><option value="">â€”</option>
+<select name="contractor_id" class="form-select"><option value="">—</option>
 @foreach($contractors as $contractor)
 <option value="{{ $contractor->id }}" @selected(old('contractor_id',$patient?->contractor_id)==$contractor->id)>{{ $contractor->name }} ({{ $contractor->companies->pluck('name')->join(', ') }})</option>
 @endforeach
@@ -220,10 +219,10 @@ w("$base/patients/show.blade.php", <<<'BLADE'
 <div class="row g-3">
 <div class="col-lg-8">
 <div class="sehat-card mb-3"><h5>Profile</h5>
-<div class="row g-2"><div class="col-md-4"><div class="text-muted small">Mobile</div>{{ $patient->mobile?:'â€”' }}</div>
-<div class="col-md-4"><div class="text-muted small">Contractor</div>{{ $patient->contractor?->name?:'â€”' }}</div>
-<div class="col-md-4"><div class="text-muted small">Charges</div>â‚¹{{ number_format($patient->charges,2) }}</div>
-<div class="col-12"><div class="text-muted small">Allergies</div>{{ $patient->allergies?:'â€”' }}</div></div></div>
+<div class="row g-2"><div class="col-md-4"><div class="text-muted small">Mobile</div>{{ $patient->mobile?:'—' }}</div>
+<div class="col-md-4"><div class="text-muted small">Contractor</div>{{ $patient->contractor?->name?:'—' }}</div>
+<div class="col-md-4"><div class="text-muted small">Charges</div>?{{ number_format($patient->charges,2) }}</div>
+<div class="col-12"><div class="text-muted small">Allergies</div>{{ $patient->allergies?:'—' }}</div></div></div>
 <div class="sehat-card mb-3"><h5>Family members</h5>
 @forelse($patient->familyMembers as $member)
 <div class="d-flex justify-content-between border-bottom py-2"><div>{{ $member->name }} <span class="text-muted">({{ $member->family_relation }})</span></div><a href="{{ route('tenant.patients.show',$member) }}">View</a></div>
@@ -231,7 +230,7 @@ w("$base/patients/show.blade.php", <<<'BLADE'
 </div>
 <div class="sehat-card"><h5>Medical history</h5>
 @forelse($patient->medicalHistories as $h)
-<div class="border-bottom py-2"><strong>{{ $h->visit_date->format('d M Y') }}</strong> â€” {{ $h->diagnosis }}</div>
+<div class="border-bottom py-2"><strong>{{ $h->visit_date->format('d M Y') }}</strong> — {{ $h->diagnosis }}</div>
 @empty<p class="text-muted mb-0">No history yet.</p>@endforelse
 </div>
 </div>

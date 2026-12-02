@@ -16,12 +16,14 @@
 <form action="{{ route('superadmin.login') }}" method="POST" data-sehat-loading>
     @csrf
     <div class="mb-3">
-        <label for="email" class="sehat-form-label">Email</label>
-        <input type="email" name="email" id="email" class="form-control sehat-form-control" value="{{ old('email') }}" required autofocus autocomplete="username">
+        <label for="email" class="sehat-form-label">Email <span class="text-danger">*</span></label>
+        <input type="email" name="email" id="email" class="form-control sehat-form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" data-sehat-required autofocus autocomplete="username">
+        @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="mb-3">
-        <label for="password" class="sehat-form-label">Password</label>
-        <input type="password" name="password" id="password" class="form-control sehat-form-control" required autocomplete="current-password">
+        <label for="password" class="sehat-form-label">Password <span class="text-danger">*</span></label>
+        <input type="password" name="password" id="password" class="form-control sehat-form-control @error('password') is-invalid @enderror" data-sehat-required autocomplete="current-password">
+        @error('password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="mb-4 form-check">
         <input type="checkbox" class="form-check-input" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
@@ -32,4 +34,3 @@
     </button>
 </form>
 @endsection
-

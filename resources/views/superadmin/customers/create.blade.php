@@ -8,14 +8,18 @@
 </div>
 
 <div class="sehat-card">
-    <form method="POST" action="{{ route('superadmin.customers.store') }}" data-sehat-loading>
+    <form method="POST"
+          action="{{ route('superadmin.customers.store') }}"
+          data-sehat-ajax
+          data-sehat-validate
+          data-loading-text="Provisioning…">
         @csrf
         @include('superadmin.customers._form')
-        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+        <div class="sehat-form-actions">
+            <a href="{{ route('superadmin.customers.index') }}" class="btn btn-sehat-ghost">Cancel</a>
             <button type="submit" class="btn btn-sehat-primary" data-loading-text="Provisioning…">
                 <i class="bi bi-database-add"></i> Create & Provision Database
             </button>
-            <a href="{{ route('superadmin.customers.index') }}" class="btn btn-sehat-ghost">Cancel</a>
         </div>
     </form>
 </div>

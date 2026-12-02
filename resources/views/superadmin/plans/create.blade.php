@@ -3,18 +3,24 @@
 @section('page_title', 'Add Plan')
 @section('content')
 <div class="sehat-page-header">
-    <h2>New Plan</h2>
-    <a href="{{ route('superadmin.plans.index') }}" class="btn btn-sehat-ghost">Back</a>
+    <div>
+        <h1 class="page-title">New Plan</h1>
+        <p class="sehat-page-subtitle mb-0">Create a subscription plan</p>
+    </div>
 </div>
 <div class="sehat-card">
-    <div class="sehat-card-body">
-        <form action="{{ route('superadmin.plans.store') }}" method="POST" data-sehat-loading>
-            @csrf
-            @include('superadmin.plans._form')
-            <div class="mt-4">
-                <button type="submit" class="btn btn-sehat-primary" data-loading-text="Saving…">Create Plan</button>
-            </div>
-        </form>
-    </div>
+    <form action="{{ route('superadmin.plans.store') }}"
+          method="POST"
+          data-sehat-ajax
+          data-sehat-validate
+          data-sehat-redirect="{{ route('superadmin.plans.index') }}"
+          data-loading-text="Saving…">
+        @csrf
+        @include('superadmin.plans._form', ['plan' => null, 'mode' => 'create'])
+        <div class="sehat-form-actions">
+            <a href="{{ route('superadmin.plans.index') }}" class="btn btn-sehat-ghost">Cancel</a>
+            <button type="submit" class="btn btn-sehat-primary">Create Plan</button>
+        </div>
+    </form>
 </div>
 @endsection

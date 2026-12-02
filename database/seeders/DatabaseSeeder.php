@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $modules = [
-            'companies', 'contractors', 'patients', 'doctors', 'appointments',
+            'companies', 'contractors', 'patients',
             'medicines', 'prescriptions', 'medical_histories', 'reports',
         ];
 
@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
                 'max_staff' => 25,
                 'max_patients' => 5000,
                 'available_modules' => $modules,
-                'description' => 'For growing multi-doctor clinics',
+                'description' => 'For growing clinics',
                 'status' => 'active',
             ]
         );

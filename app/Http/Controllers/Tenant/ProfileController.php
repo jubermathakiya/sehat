@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
+    use HandlesAjax;
+
     public function edit()
     {
         $user = auth('tenant')->user();
@@ -27,6 +30,10 @@ class ProfileController extends Controller
         ]);
 
         $user->update($data);
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Profile updated.');
+        }
 
         return back()->with('success', 'Profile updated.');
     }
@@ -52,6 +59,10 @@ class ProfileController extends Controller
         }
 
         $user->update(['password' => $request->password]);
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Password changed successfully.');
+        }
 
         return back()->with('success', 'Password changed successfully.');
     }

@@ -2,67 +2,34 @@
 @section('title', 'Customers')
 @section('page_title', 'Customers')
 @section('content')
-<div class="sehat-page-header">
-    <div>
-        <h1 class="page-title">Customers</h1>
-        <p class="sehat-page-subtitle mb-0">Manage clinics and tenant databases</p>
+<div class="sehat-card sehat-list-panel">
+    <div class="sehat-list-toolbar">
+        <div class="sehat-list-heading">
+            <h1 class="page-title">Customers</h1>
+            <p class="sehat-page-subtitle mb-0">Manage clinics and tenant databases</p>
+        </div>
+        <div class="sehat-list-controls">
+            <form class="sehat-list-filters" method="GET" data-sehat-filter id="customersFilter">
+                <input type="text" name="q" value="{{ request('q') }}" class="form-control sehat-search-input" placeholder="Search clinic, doctor, email, code" autocomplete="off">
+                <select name="status" class="form-select js-select2" data-placeholder="All statuses" data-allow-clear="true">
+                    <option value="">All statuses</option>
+                    @foreach(['active','inactive','suspended','expired','failed','pending'] as $st)
+                        <option value="{{ $st }}" @selected(request('status')===$st)>{{ ucfirst($st) }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn btn-sehat-outline">Filter</button>
+                <button type="button" class="btn btn-sehat-ghost" data-sehat-filter-reset>Reset</button>
+            </form>
+            <a href="{{ route('superadmin.customers.create') }}" class="btn btn-sehat-primary"><i class="bi bi-plus-lg"></i> Add Customer</a>
+        </div>
     </div>
-    <a href="{{ route('superadmin.customers.create') }}" class="btn btn-sehat-primary">
-        <i class="bi bi-plus-lg"></i> Add Customer
-    </a>
-</div>
 
-<div class="sehat-card">
-    <form class="row g-2 mb-3" method="GET">
-        <div class="col-md-4">
-            <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search clinic, doctor, email, code">
-        </div>
-        <div class="col-md-3">
-            <select name="status" class="form-select">
-                <option value="">All statuses</option>
-                @foreach(['active','inactive','suspended','expired','failed','pending'] as $st)
-                    <option value="{{ $st }}" @selected(request('status')===$st)>{{ ucfirst($st) }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button class="btn btn-sehat-primary w-100">Filter</button>
-        </div>
-    </form>
-
-    <div class="table-responsive">
-        <table class="table sehat-table align-middle">
-            <thead>
-                <tr>
-                    <th>Tenant</th>
-                    <th>Clinic</th>
-                    <th>Doctor</th>
-                    <th>Plan</th>
-                    <th>Expiry</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @forelse($customers as $customer)
-                <tr>
-                    <td><code>{{ $customer->tenant_code }}</code></td>
-                    <td>{{ $customer->clinic_name }}</td>
-                    <td>{{ $customer->doctor_name }}</td>
-                    <td>{{ $customer->plan?->name ?? '—' }}</td>
-                    <td>{{ optional($customer->subscription_expiry_date)->format('d M Y') }}</td>
-                    <td><span class="badge-sehat badge-{{ $customer->account_status }}">{{ $customer->account_status }}</span></td>
-                    <td class="text-end">
-                        <a href="{{ route('superadmin.customers.show',$customer) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                        <a href="{{ route('superadmin.customers.edit',$customer) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">No customers yet.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
+    <div id="sehat-list"
+         data-sehat-list
+         data-url="{{ route('superadmin.customers.index') }}"
+         data-sehat-filter="#customersFilter"
+         data-page="{{ $customers->currentPage() }}">
+        @include('superadmin.customers._table', ['customers' => $customers])
     </div>
-    {{ $customers->links() }}
 </div>
 @endsection

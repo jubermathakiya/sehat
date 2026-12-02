@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Medicine;
 use App\Models\Tenant\MedicineCategory;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class MedicineController extends Controller
 {
+    use HandlesAjax;
+
     public function index(Request $request)
     {
         $query = Medicine::with('category')->latest();
@@ -22,7 +25,12 @@ class MedicineController extends Controller
         }
         $medicines = $query->paginate(15)->withQueryString();
 
-        return view('tenant.medicines.index', compact('medicines'));
+        return $this->indexResponse(
+            $request,
+            'tenant.medicines.index',
+            'tenant.medicines._table',
+            compact('medicines')
+        );
     }
 
     public function create()
@@ -41,6 +49,10 @@ class MedicineController extends Controller
         }
         unset($data['category_name']);
         Medicine::create($data);
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Medicine added.');
+        }
 
         return redirect()->route('tenant.medicines.index')->with('success', 'Medicine added.');
     }
@@ -62,12 +74,20 @@ class MedicineController extends Controller
         unset($data['category_name']);
         $medicine->update($data);
 
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Medicine updated.');
+        }
+
         return redirect()->route('tenant.medicines.index')->with('success', 'Medicine updated.');
     }
 
-    public function destroy(Medicine $medicine)
+    public function destroy(Request $request, Medicine $medicine)
     {
         $medicine->delete();
+
+        if ($this->wantsSehatAjax($request)) {
+            return $this->ajaxSuccess('Medicine deleted.');
+        }
 
         return redirect()->route('tenant.medicines.index')->with('success', 'Medicine deleted.');
     }
@@ -81,8 +101,14 @@ class MedicineController extends Controller
             'composition' => ['nullable', 'string', 'max:255'],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'unit' => ['nullable', 'string', 'max:50'],
+            'hsn_code' => ['nullable', 'string', 'max:32'],
+            'pack_size' => ['nullable', 'string', 'max:64'],
+            'gst_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'stock' => ['nullable', 'integer', 'min:0'],
+            'reorder_level' => ['nullable', 'integer', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
+            'mrp' => ['nullable', 'numeric', 'min:0'],
+            'purchase_rate' => ['nullable', 'numeric', 'min:0'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
     }
