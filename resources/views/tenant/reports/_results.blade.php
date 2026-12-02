@@ -4,14 +4,39 @@
     $families = $families ?? collect();
 @endphp
 
+<script>
+(function () {
+  var el = document.querySelector('[data-report-month-label]');
+  if (el) el.textContent = @json($month_label ?? '');
+})();
+</script>
+
 <div class="mb-3">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-        <h2 class="h5 mb-0">{{ $month_label ?? '' }}@if(!empty($financial_year_label)) · FY {{ $financial_year_label }}@endif summary</h2>
-        <div class="text-muted small">
-            @if(!empty($company)) Company: {{ $company->name }} @endif
-            @if(!empty($contractor)) · Contractor: {{ $contractor->name }} @endif
+    @if(!empty($company_id) || !empty($contractor_id) || !empty($payment))
+        <div class="sehat-report-filter-meta mb-3">
+            @if(!empty($company_id) && !empty($company))
+                <span class="sehat-report-filter-chip">
+                    <i class="bi bi-building"></i>
+                    <span class="sehat-report-filter-chip-label">Company</span>
+                    <strong>{{ $company->name }}</strong>
+                </span>
+            @endif
+            @if(!empty($contractor_id) && !empty($contractor))
+                <span class="sehat-report-filter-chip">
+                    <i class="bi bi-person-badge"></i>
+                    <span class="sehat-report-filter-chip-label">Contractor</span>
+                    <strong>{{ $contractor->name }}</strong>
+                </span>
+            @endif
+            @if(!empty($payment))
+                <span class="sehat-report-filter-chip">
+                    <i class="bi bi-{{ $payment === 'received' ? 'check-circle' : 'hourglass-split' }}"></i>
+                    <span class="sehat-report-filter-chip-label">Payment</span>
+                    <strong>{{ $payment === 'received' ? 'Received' : 'Due' }}</strong>
+                </span>
+            @endif
         </div>
-    </div>
+    @endif
     <div class="sehat-stat-grid">
         <div class="sehat-stat-card">
             <div class="sehat-stat-icon teal"><i class="bi bi-people"></i></div>
@@ -25,7 +50,7 @@
         </div>
         <div class="sehat-stat-card">
             <div class="sehat-stat-icon orange"><i class="bi bi-currency-rupee"></i></div>
-            <div class="sehat-stat-label">Total charges</div>
+            <div class="sehat-stat-label">Total amount</div>
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 2) }}</div>
         </div>
         <div class="sehat-stat-card">
@@ -34,8 +59,8 @@
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_received'] ?? 0), 2) }}</div>
         </div>
         <div class="sehat-stat-card">
-            <div class="sehat-stat-icon orange"><i class="bi bi-hourglass-split"></i></div>
-            <div class="sehat-stat-label">Pending amount</div>
+            <div class="sehat-stat-icon danger"><i class="bi bi-hourglass-split"></i></div>
+            <div class="sehat-stat-label">Due amount</div>
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 2) }}</div>
         </div>
     </div>
@@ -47,24 +72,21 @@
         <span class="text-muted small">{{ $patients->count() }} record(s)</span>
     </div>
     <div class="table-responsive">
-        <table class="table sehat-table mb-0">
+        <table class="table sehat-table sehat-table-ref mb-0">
             <thead>
                 <tr>
-                    <th>#</th>
-                    <th>Patient</th>
-                    <th>Company</th>
-                    <th>Contractor</th>
-                    <th>Mobile</th>
-                    <th>Relation</th>
-                    <th class="text-end">Charges</th>
-                    <th>Payment status</th>
-                    <th>Payment type</th>
-                    <th class="text-end">Received</th>
-                    <th class="text-end">Pending</th>
+                    <th class="text-start">Patient</th>
+                    <th class="text-center">Charges</th>
+                    <th class="text-start">Company / Contractor / Address</th>
+                    <th class="text-center">Mobile</th>
+                    <th class="text-center">Payment status</th>
+                    <th class="text-center">Payment type</th>
+                    <th class="text-center">Received</th>
+                    <th class="text-center">Due</th>
                 </tr>
             </thead>
             <tbody>
-            @forelse($patients as $index => $patient)
+            @forelse($patients as $patient)
                 @php
                     $charges = (float) ($patient->charges ?? 0);
                     $isPaid = ($patient->payment_status ?? '') === 'paid';
@@ -72,40 +94,53 @@
                     $pending = $isPaid ? 0 : $charges;
                 @endphp
                 <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td>
+                    <td class="text-start">
                         <a href="{{ route('tenant.patients.show', $patient) }}" class="sehat-link-strong">{{ $patient->name }}</a>
                     </td>
-                    <td>{{ $patient->company?->name ?: ($patient->isLocal() ? 'Local' : '—') }}</td>
-                    <td>
-                        @if($patient->isLocal())
-                            —
+                    <td class="text-center">
+                        @if($patient->charges !== null && $patient->charges !== '')
+                            ₹{{ number_format($charges, 0) }}
                         @else
-                            {{ $patient->contractor?->name ?: 'Direct' }}
+                            —
                         @endif
                     </td>
-                    <td>{{ $patient->mobile ?: '—' }}</td>
-                    <td>{{ $patient->relationLabel() }}</td>
-                    <td class="text-end">₹{{ number_format($charges, 2) }}</td>
-                    <td>@include('partials.sehat-status-badge', ['status' => $patient->payment_status ?: 'unpaid'])</td>
-                    <td>{{ $patient->paymentTypeLabel() ?: '—' }}</td>
-                    <td class="text-end">₹{{ number_format($received, 2) }}</td>
-                    <td class="text-end">₹{{ number_format($pending, 2) }}</td>
+                    <td class="text-start">
+                        <div class="fw-semibold">
+                            @if($patient->isLocal())
+                                Local
+                            @else
+                                {{ $patient->company?->name ?: '—' }}
+                            @endif
+                        </div>
+                        @unless($patient->isLocal())
+                            <div class="text-muted small">
+                                {{ $patient->contractor?->name ?: 'Company patient' }}
+                            </div>
+                        @endunless
+                        @if($patient->address)
+                            <div class="text-muted small">{{ $patient->address }}</div>
+                        @endif
+                    </td>
+                    <td class="text-center">{{ $patient->mobile ?: '—' }}</td>
+                    <td class="text-center">@include('partials.sehat-status-badge', ['status' => $patient->payment_status ?: ($patient->isLocal() ? 'paid' : 'unpaid')])</td>
+                    <td class="text-center">{{ $patient->paymentTypeLabel() ?: '—' }}</td>
+                    <td class="text-center">₹{{ number_format($received, 0) }}</td>
+                    <td class="text-center {{ $pending > 0 ? 'text-danger fw-semibold' : '' }}">₹{{ number_format($pending, 0) }}</td>
                 </tr>
             @empty
                 <tr class="sehat-empty-row">
-                    <td colspan="11" class="text-center text-muted">No patients found for the selected filters.</td>
+                    <td colspan="8" class="text-center text-muted">No patients found for the selected filters.</td>
                 </tr>
             @endforelse
             </tbody>
             @if($patients->isNotEmpty())
                 <tfoot>
                     <tr class="fw-semibold">
-                        <td colspan="6" class="text-end">Totals</td>
-                        <td class="text-end">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 2) }}</td>
-                        <td colspan="2"></td>
-                        <td class="text-end">₹{{ number_format((float) ($summary['total_received'] ?? 0), 2) }}</td>
-                        <td class="text-end">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 2) }}</td>
+                        <td class="text-start">Totals</td>
+                        <td class="text-center">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 0) }}</td>
+                        <td colspan="4"></td>
+                        <td class="text-center">₹{{ number_format((float) ($summary['total_received'] ?? 0), 0) }}</td>
+                        <td class="text-center text-danger">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 0) }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -138,20 +173,19 @@
                 </div>
                 <div class="text-end small">
                     <div>Family total: <strong>₹{{ number_format((float) $family['total_charges'], 2) }}</strong></div>
-                    <div class="text-muted">Received ₹{{ number_format((float) $family['total_received'], 2) }} · Pending ₹{{ number_format((float) $family['total_pending'], 2) }}</div>
+                    <div class="text-muted">Received ₹{{ number_format((float) $family['total_received'], 2) }} · Due ₹{{ number_format((float) $family['total_pending'], 2) }}</div>
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table sehat-table mb-0">
+                <table class="table sehat-table sehat-table-ref mb-0">
                     <thead>
                         <tr>
-                            <th>Member</th>
-                            <th>Relation</th>
-                            <th class="text-end">Charges</th>
-                            <th>Status</th>
-                            <th>Type</th>
-                            <th class="text-end">Received</th>
-                            <th class="text-end">Pending</th>
+                            <th class="text-start">Patient</th>
+                            <th class="text-center">Charges</th>
+                            <th class="text-center">Payment status</th>
+                            <th class="text-center">Payment type</th>
+                            <th class="text-center">Received</th>
+                            <th class="text-center">Due</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -163,13 +197,19 @@
                             $pending = $isPaid ? 0 : $charges;
                         @endphp
                         <tr>
-                            <td>{{ $member->name }}</td>
-                            <td>{{ $member->relationLabel() }}</td>
-                            <td class="text-end">₹{{ number_format($charges, 2) }}</td>
-                            <td>@include('partials.sehat-status-badge', ['status' => $member->payment_status ?: 'unpaid'])</td>
-                            <td>{{ $member->paymentTypeLabel() ?: '—' }}</td>
-                            <td class="text-end">₹{{ number_format($received, 2) }}</td>
-                            <td class="text-end">₹{{ number_format($pending, 2) }}</td>
+                            <td class="text-start">
+                                <a href="{{ route('tenant.patients.show', $member) }}" class="sehat-link-strong">{{ $member->name }}</a>
+                                @if($member->isFamilyHead())
+                                    <span class="sehat-chip sehat-chip-muted">Head</span>
+                                @else
+                                    <span class="sehat-chip">{{ $member->relationLabel() }}</span>
+                                @endif
+                            </td>
+                            <td class="text-center">₹{{ number_format($charges, 0) }}</td>
+                            <td class="text-center">@include('partials.sehat-status-badge', ['status' => $member->payment_status ?: 'unpaid'])</td>
+                            <td class="text-center">{{ $member->paymentTypeLabel() ?: '—' }}</td>
+                            <td class="text-center">₹{{ number_format($received, 0) }}</td>
+                            <td class="text-center {{ $pending > 0 ? 'text-danger fw-semibold' : '' }}">₹{{ number_format($pending, 0) }}</td>
                         </tr>
                     @endforeach
                     </tbody>

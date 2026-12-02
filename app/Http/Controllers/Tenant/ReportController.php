@@ -51,26 +51,32 @@ class ReportController extends Controller
     }
 
     /**
-     * @return array{month: int, year: int, financial_year: int, company_id: ?int, contractor_id: ?int}
+     * @return array{q: ?string, month: int, year: int, financial_year: int, company_id: ?int, contractor_id: ?int, payment: ?string}
      */
     protected function filters(Request $request): array
     {
         $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'company_id' => ['nullable', 'exists:tenant.companies,id'],
             'contractor_id' => ['nullable', 'exists:tenant.contractors,id'],
+            'payment' => ['nullable', 'in:received,due'],
         ]);
 
         $financialYear = FinancialYear::selected();
         $month = (int) $request->get('month', now()->month);
         $month = max(1, min(12, $month));
+        $q = trim((string) $request->get('q', ''));
+        $payment = $request->get('payment');
 
         return [
+            'q' => $q !== '' ? $q : null,
             'month' => $month,
             'year' => FinancialYear::calendarYearForMonth($financialYear, $month),
             'financial_year' => $financialYear,
             'company_id' => $request->filled('company_id') ? (int) $request->get('company_id') : null,
             'contractor_id' => $request->filled('contractor_id') ? (int) $request->get('contractor_id') : null,
+            'payment' => in_array($payment, ['received', 'due'], true) ? $payment : null,
         ];
     }
 }

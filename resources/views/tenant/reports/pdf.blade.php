@@ -52,7 +52,7 @@
                 <div class="value">Rs. {{ number_format((float) $summary['total_received'], 2) }}</div>
             </td>
             <td>
-                <div class="label">Pending</div>
+                <div class="label">Due</div>
                 <div class="value">Rs. {{ number_format((float) $summary['total_pending'], 2) }}</div>
             </td>
         </tr>
@@ -71,7 +71,7 @@
                 <th>Status</th>
                 <th>Type</th>
                 <th class="text-right">Received</th>
-                <th class="text-right">Pending</th>
+                <th class="text-right">Due</th>
             </tr>
         </thead>
         <tbody>
@@ -120,7 +120,7 @@
                 <span style="float:right;">
                     Family total: <strong>Rs. {{ number_format((float) $family['total_charges'], 2) }}</strong>
                     · Received Rs. {{ number_format((float) $family['total_received'], 2) }}
-                    · Pending Rs. {{ number_format((float) $family['total_pending'], 2) }}
+                    · Due Rs. {{ number_format((float) $family['total_pending'], 2) }}
                 </span>
             </div>
             <table class="data" style="margin-bottom:0;">
@@ -132,7 +132,7 @@
                         <th>Status</th>
                         <th>Type</th>
                         <th class="text-right">Received</th>
-                        <th class="text-right">Pending</th>
+                        <th class="text-right">Due</th>
                     </tr>
                 </thead>
                 <tbody>

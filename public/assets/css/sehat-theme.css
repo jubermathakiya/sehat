@@ -1024,6 +1024,49 @@ a.sehat-fy-chip.sehat-fy-chip--static,
   background: rgba(11, 31, 58, 0.08);
   color: var(--sehat-navy);
 }
+.sehat-stat-icon.danger {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+.sehat-report-filter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sehat-report-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(249, 115, 22, 0.28);
+  background: var(--sehat-orange-soft);
+  color: var(--sehat-navy);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.sehat-report-filter-chip i {
+  color: var(--sehat-orange);
+  font-size: 0.95rem;
+}
+
+.sehat-report-filter-chip-label {
+  color: #9a3412;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sehat-report-filter-chip strong {
+  font-weight: 700;
+  color: var(--sehat-navy);
+}
 
 /* ——— Buttons ——— */
 /* Reverse hover: solid ↔ outline (primary orange / accent teal / danger) */

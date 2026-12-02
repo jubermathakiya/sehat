@@ -995,6 +995,9 @@
       }
       var active = 0;
       $filter.find('[data-sehat-filter-panel] select').each(function () {
+        if ($(this).is('[data-sehat-filter-ignore]')) {
+          return;
+        }
         var val = $(this).val();
         if (val !== null && val !== undefined && val !== '' && !(Array.isArray(val) && !val.length)) {
           active += 1;

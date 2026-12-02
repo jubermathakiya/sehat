@@ -33,6 +33,10 @@ class MonthlyPatientReportService
         $year = (int) ($filters['year'] ?? now()->year);
         $companyId = ! empty($filters['company_id']) ? (int) $filters['company_id'] : null;
         $contractorId = ! empty($filters['contractor_id']) ? (int) $filters['contractor_id'] : null;
+        $search = trim((string) ($filters['q'] ?? ''));
+        $payment = in_array(($filters['payment'] ?? null), ['received', 'due'], true)
+            ? $filters['payment']
+            : null;
 
         $month = max(1, min(12, $month));
         $year = max(2000, min(2100, $year));
@@ -60,6 +64,23 @@ class MonthlyPatientReportService
             $query->where('contractor_id', $contractorId);
         }
 
+        if ($payment === 'received') {
+            $query->where('payment_status', 'paid');
+        } elseif ($payment === 'due') {
+            $query->where(function ($builder) {
+                $builder->whereNull('payment_status')
+                    ->orWhere('payment_status', '!=', 'paid');
+            });
+        }
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('mobile', 'like', "%{$search}%")
+                    ->orWhere('patient_code', 'like', "%{$search}%");
+            });
+        }
+
         $patients = $query->get();
 
         $families = $this->groupFamilies($patients);
@@ -73,6 +94,7 @@ class MonthlyPatientReportService
         $contractors = $contractorsQuery->get(['id', 'name']);
 
         return [
+            'q' => $search !== '' ? $search : null,
             'month' => $month,
             'year' => $year,
             'financial_year' => $financialYear,
@@ -80,6 +102,7 @@ class MonthlyPatientReportService
             'month_label' => $start->format('F Y'),
             'company_id' => $companyId,
             'contractor_id' => $contractorId,
+            'payment' => $payment,
             'company' => $companyId ? Company::query()->find($companyId) : null,
             'contractor' => $contractorId ? Contractor::query()->find($contractorId) : null,
             'companies' => $companies,
@@ -125,9 +148,27 @@ class MonthlyPatientReportService
             }
         }
 
-        return collect(array_values($grouped))->sortBy(function (array $family) {
-            return mb_strtolower((string) ($family['head']->name ?? ''));
-        })->values();
+        return collect(array_values($grouped))
+            ->filter(function (array $family) {
+                $head = $family['head'];
+
+                // Family-wise report is for company + contractor families only.
+                // Skip local patients and company-only (direct) patients.
+                if (! $head->contractor_id) {
+                    return false;
+                }
+
+                $members = $family['members'];
+                $hasFamilyStructure = $members->count() > 1
+                    || $members->contains(fn (Patient $member) => ! empty($member->parent_patient_id))
+                    || ($head->relationLoaded('familyMembers') && $head->familyMembers->isNotEmpty());
+
+                return $hasFamilyStructure;
+            })
+            ->sortBy(function (array $family) {
+                return mb_strtolower((string) ($family['head']->name ?? ''));
+            })
+            ->values();
     }
 
     /**
