@@ -9,19 +9,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('clinic_settings', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedSmallInteger('financial_year');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('clinic_settings')) {
+            Schema::create('clinic_settings', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedSmallInteger('financial_year');
+                $table->timestamps();
+            });
+        }
 
         $current = now()->month >= 4 ? (int) now()->year : (int) now()->year - 1;
 
-        DB::table('clinic_settings')->insert([
-            'financial_year' => $current,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        if (DB::table('clinic_settings')->count() === 0) {
+            DB::table('clinic_settings')->insert([
+                'financial_year' => $current,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $dated = [
             'patients' => 'registration_date',
@@ -34,12 +38,17 @@ return new class extends Migration
         ];
 
         foreach ($dated as $table => $dateColumn) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
             $this->addYearColumn($table);
             $this->backfill($table, $dateColumn, $current);
         }
 
-        $this->addYearColumn('medicine_stock_transactions');
-        $this->backfill('medicine_stock_transactions', 'created_at', $current);
+        if (Schema::hasTable('medicine_stock_transactions')) {
+            $this->addYearColumn('medicine_stock_transactions');
+            $this->backfill('medicine_stock_transactions', 'created_at', $current);
+        }
     }
 
     public function down(): void
@@ -54,9 +63,11 @@ return new class extends Migration
             'medicine_supplier_ledger',
             'medicine_stock_transactions',
         ] as $table) {
-            Schema::table($table, function (Blueprint $blueprint) {
-                $blueprint->dropColumn('financial_year');
-            });
+            if (Schema::hasTable($table) && Schema::hasColumn($table, 'financial_year')) {
+                Schema::table($table, function (Blueprint $blueprint) {
+                    $blueprint->dropColumn('financial_year');
+                });
+            }
         }
 
         Schema::dropIfExists('clinic_settings');
@@ -64,6 +75,10 @@ return new class extends Migration
 
     protected function addYearColumn(string $table): void
     {
+        if (Schema::hasColumn($table, 'financial_year')) {
+            return;
+        }
+
         Schema::table($table, function (Blueprint $blueprint) {
             $blueprint->unsignedSmallInteger('financial_year')->default(2000)->index();
         });

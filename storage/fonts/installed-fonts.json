@@ -1,0 +1,13 @@
+{
+    "plus jakarta sans": {
+        "normal": "D:\\wamp64\\www\\sehat\\storage\\fonts\/plus_jakarta_sans_normal_afdb672fc7d17984814d2100d8555966",
+        "500": "D:\\wamp64\\www\\sehat\\storage\\fonts\/plus_jakarta_sans_500_0704cf0f4ec261e97907b0186398d345",
+        "600": "D:\\wamp64\\www\\sehat\\storage\\fonts\/plus_jakarta_sans_600_4d9ca82b9b4f52d276a916b5ac3238ab",
+        "bold": "plus_jakarta_sans_bold_304bdf3bd2810bbac282a734fc728b11"
+    },
+    "open sans": {
+        "normal": "D:\\wamp64\\www\\sehat\\storage\\fonts\/open_sans_normal_33ffbb806c621e0d72bcf435869f1ec7",
+        "600": "D:\\wamp64\\www\\sehat\\storage\\fonts\/open_sans_600_9f8d4e6e4578049d1855ee43da784dc0",
+        "bold": "open_sans_bold_2838d3d47ab6955f7c3f9108ea7a90bc"
+    }
+}

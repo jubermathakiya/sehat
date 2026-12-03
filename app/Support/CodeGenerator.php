@@ -24,4 +24,14 @@ class CodeGenerator
     {
         return 'RX'.now()->format('ymdHis').random_int(10, 99);
     }
+
+    public static function paymentNumber(): string
+    {
+        return 'PAY'.now()->format('ymdHis').random_int(10, 99);
+    }
+
+    public static function expenseNumber(): string
+    {
+        return 'EXP'.now()->format('ymdHis').random_int(10, 99);
+    }
 }

@@ -8,6 +8,8 @@ use App\Models\Tenant\Company;
 use App\Models\Tenant\Contractor;
 use App\Models\Tenant\MedicalHistory;
 use App\Models\Tenant\Patient;
+use App\Services\Tenant\Finance\PatientAccountService;
+use App\Services\Tenant\Finance\PaymentService;
 use App\Support\CodeGenerator;
 use App\Support\FinancialYear;
 use Illuminate\Http\Request;
@@ -98,7 +100,35 @@ class PatientController extends Controller
         $data['status'] = 'active';
 
         // Selecting an existing name only reuses details; every save creates a new record.
+        $wantedPaid = ($data['payment_status'] ?? '') === 'paid';
+        $paymentType = $data['payment_type'] ?? null;
+
         $patient = Patient::create($data);
+
+        app(PatientAccountService::class)->syncCharge(
+            $patient,
+            $request->user('tenant')?->id,
+            $patient->registration_date?->toDateString()
+        );
+
+        $patient->refresh();
+
+        if ($wantedPaid && (float) $patient->outstanding_balance > 0) {
+            $mode = ($paymentType === 'cash') ? 'cash' : 'online';
+            app(PaymentService::class)->recordPatientPayment(
+                $patient,
+                (float) $patient->outstanding_balance,
+                $patient->registration_date?->toDateString() ?? now()->toDateString(),
+                $mode,
+                $request->user('tenant')?->id,
+                null,
+                'Recorded with patient registration'
+            );
+            $patient->refresh();
+            if ($paymentType) {
+                $patient->forceFill(['payment_type' => $paymentType])->save();
+            }
+        }
 
         if ($this->wantsSehatAjax($request)) {
             return $this->ajaxSuccess('Patient registered.', [
@@ -119,6 +149,7 @@ class PatientController extends Controller
             'prescriptions',
             'medicalHistories.documents',
             'documents',
+            'ledgerEntries' => fn ($q) => $q->limit(10),
         ]);
 
         $familyRoot = $patient->isFamilyHead() ? $patient : $patient->parent;
@@ -150,7 +181,35 @@ class PatientController extends Controller
         $data = $this->validated($request, $patient);
         $data = $this->normalizeFamilyAndAge($data, $patient);
 
+        $wantedPaid = ($data['payment_status'] ?? '') === 'paid';
+        $paymentType = $data['payment_type'] ?? null;
+
         $patient->update($data);
+
+        app(PatientAccountService::class)->syncCharge(
+            $patient,
+            $request->user('tenant')?->id,
+            now()->toDateString()
+        );
+
+        $patient->refresh();
+
+        if ($wantedPaid && (float) $patient->outstanding_balance > 0) {
+            $mode = ($paymentType === 'cash') ? 'cash' : 'online';
+            app(PaymentService::class)->recordPatientPayment(
+                $patient,
+                (float) $patient->outstanding_balance,
+                now()->toDateString(),
+                $mode,
+                $request->user('tenant')?->id,
+                null,
+                'Recorded with patient update'
+            );
+            $patient->refresh();
+            if ($paymentType) {
+                $patient->forceFill(['payment_type' => $paymentType])->save();
+            }
+        }
 
         if ($this->wantsSehatAjax($request)) {
             return $this->ajaxSuccess('Patient updated.');

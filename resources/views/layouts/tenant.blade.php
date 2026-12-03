@@ -6,12 +6,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Clinic Portal') | {{ $currentTenant->clinic_name ?? 'Sehat' }}</title>
     @include('partials.sehat-favicon')
-    {{-- Match theme overflow before CSS loads (avoids refresh flash); do not zero modal padding-right --}}
-    <style>html{overflow-y:auto;overflow-x:hidden;background-color:#F4F7FB}body{overflow-x:hidden;max-width:100%;background-color:#F4F7FB}</style>
+    @include('partials.sehat-head-boot')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     @include('partials.sehat-vendor-styles')
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=57" rel="stylesheet">
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=61" rel="stylesheet">
     @stack('styles')
 </head>
 <body class="sehat-app">
@@ -39,6 +38,25 @@
             <a href="{{ route('tenant.patients.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.patients.*') ? 'active' : '' }}">
                 <i class="bi bi-people"></i> Patients
             </a>
+            <a href="{{ route('tenant.reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.reports.*') ? 'active' : '' }}">
+                <i class="bi bi-bar-chart"></i> Reports
+            </a>
+            <div class="sehat-nav-section">Finance</div>
+            <a href="{{ route('tenant.finance.dashboard') }}" class="sehat-nav-link {{ request()->routeIs('tenant.finance.*') ? 'active' : '' }}">
+                <i class="bi bi-speedometer2"></i> Finance Dashboard
+            </a>
+            <a href="{{ route('tenant.payments.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.payments.*') ? 'active' : '' }}">
+                <i class="bi bi-wallet2"></i> Payments
+            </a>
+            <a href="{{ route('tenant.patient-accounts.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.patient-accounts.*') ? 'active' : '' }}">
+                <i class="bi bi-journal-text"></i> Patient Accounts
+            </a>
+            <a href="{{ route('tenant.expenses.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.expenses.*') || request()->routeIs('tenant.expense-categories.*') ? 'active' : '' }}">
+                <i class="bi bi-cash-stack"></i> Expenses
+            </a>
+            <a href="{{ route('tenant.finance-reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.finance-reports.*') ? 'active' : '' }}">
+                <i class="bi bi-pie-chart"></i> Finance Reports
+            </a>
             <div class="sehat-nav-section">Pharmacy & Records</div>
             <a href="{{ route('tenant.medicines.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicines.*') ? 'active' : '' }}">
                 <i class="bi bi-capsule"></i> Medicines
@@ -60,9 +78,6 @@
             </a>
             <a href="{{ route('tenant.medical-histories.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medical-histories.*') ? 'active' : '' }}">
                 <i class="bi bi-journal-medical"></i> Medical History
-            </a>
-            <a href="{{ route('tenant.reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.reports.*') ? 'active' : '' }}">
-                <i class="bi bi-bar-chart"></i> Reports
             </a>
         </nav>
     </aside>
@@ -178,7 +193,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('partials.sehat-vendor-scripts')
-<script src="{{ asset('assets/js/sehat-app.js') }}?v=34"></script>
+<script src="{{ asset('assets/js/sehat-app.js') }}?v=37"></script>
 @stack('scripts')
 </body>
 </html>

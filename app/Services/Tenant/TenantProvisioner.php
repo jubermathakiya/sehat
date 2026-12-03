@@ -142,6 +142,9 @@ class TenantProvisioner
             ['name' => 'Manage Medicines', 'slug' => 'medicines.manage', 'module' => 'medicines'],
             ['name' => 'Manage Prescriptions', 'slug' => 'prescriptions.manage', 'module' => 'prescriptions'],
             ['name' => 'Manage Medical History', 'slug' => 'medical_histories.manage', 'module' => 'medical_histories'],
+            ['name' => 'Manage Payments', 'slug' => 'payments.manage', 'module' => 'finance'],
+            ['name' => 'Manage Expenses', 'slug' => 'expenses.manage', 'module' => 'finance'],
+            ['name' => 'View Finance Reports', 'slug' => 'finance_reports.view', 'module' => 'finance'],
             ['name' => 'View Reports', 'slug' => 'reports.view', 'module' => 'reports'],
             ['name' => 'Manage Users', 'slug' => 'users.manage', 'module' => 'users'],
         ];
@@ -172,6 +175,7 @@ class TenantProvisioner
             Permission::whereIn('slug', [
                 'patients.manage', 'companies.manage', 'contractors.manage',
                 'prescriptions.manage', 'medical_histories.manage',
+                'payments.manage', 'expenses.manage', 'finance_reports.view',
             ])->pluck('id')
         );
 

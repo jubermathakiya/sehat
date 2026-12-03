@@ -60,7 +60,7 @@
         </div>
         <div class="sehat-stat-card">
             <div class="sehat-stat-icon danger"><i class="bi bi-hourglass-split"></i></div>
-            <div class="sehat-stat-label">Due amount</div>
+            <div class="sehat-stat-label">Due amount{{ !empty($previous_month_label) ? ' ('.$previous_month_label.')' : '' }}</div>
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 2) }}</div>
         </div>
     </div>

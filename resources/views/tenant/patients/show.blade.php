@@ -26,6 +26,9 @@
                 <i class="bi bi-people"></i> Add Family Member
             </a>
         @endunless
+        <a href="{{ route('tenant.patient-accounts.show', $patient) }}" class="btn btn-sehat-outline">
+            <i class="bi bi-wallet2"></i> Account
+        </a>
         <a href="{{ route('tenant.patients.edit', $patient) }}" class="btn btn-sehat-outline">
             <i class="bi bi-pencil"></i> Edit
         </a>
@@ -86,11 +89,15 @@
                         </div>
                         <div class="col-md-4">
                             <div class="text-muted small">Payment status</div>
-                            <div>@include('partials.sehat-status-badge', ['status' => $patient->payment_status ?: ($isLocal ? 'paid' : 'unpaid')])</div>
+                            <div>@include('partials.sehat-status-badge', ['status' => $patient->accountStatus()])</div>
                         </div>
                         <div class="col-md-4">
                             <div class="text-muted small">Payment type</div>
                             <div>{{ $patient->payment_type ? $patient->paymentTypeLabel() : '—' }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Paid / Outstanding</div>
+                            <div>₹{{ number_format((float) $patient->total_paid, 2) }} / ₹{{ number_format((float) $patient->outstanding_balance, 2) }}</div>
                         </div>
                         <div class="col-12">
                             <div class="text-muted small">Address</div>

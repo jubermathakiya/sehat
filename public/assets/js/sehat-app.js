@@ -248,14 +248,68 @@
         var toSel = wrap.getAttribute('data-to') || '[name="to"]';
         var from = wrap.querySelector(fromSel);
         var to = wrap.querySelector(toSel);
+        var rangeInput = wrap.querySelector('.js-daterange, [data-sehat-range-input]');
         if (!from || !to) {
           return;
         }
 
+        var format = wrap.getAttribute('data-date-format') || 'Y-m-d';
+
+        // Single range picker (preferred) — syncs hidden/visible from + to fields.
+        if (rangeInput) {
+          if (rangeInput._flatpickr) {
+            rangeInput._flatpickr.destroy();
+          }
+
+          var defaultDates = [];
+          var fromVal = (from.value || rangeInput.getAttribute('data-date-from') || '').trim();
+          var toVal = (to.value || rangeInput.getAttribute('data-date-to') || '').trim();
+          if (fromVal) {
+            defaultDates.push(fromVal);
+          }
+          if (toVal) {
+            defaultDates.push(toVal);
+          }
+
+          flatpickr(rangeInput, {
+            mode: 'range',
+            dateFormat: format,
+            allowInput: false,
+            disableMobile: true,
+            defaultDate: defaultDates.length ? defaultDates : null,
+            onChange: function (selectedDates, _dateStr, instance) {
+              if (selectedDates.length === 2) {
+                from.value = instance.formatDate(selectedDates[0], format);
+                to.value = instance.formatDate(selectedDates[1], format);
+                $(from).trigger('change');
+                $(to).trigger('change');
+                $(rangeInput).trigger('change');
+              } else if (selectedDates.length === 1) {
+                from.value = instance.formatDate(selectedDates[0], format);
+                to.value = '';
+              } else {
+                from.value = '';
+                to.value = '';
+                $(from).trigger('change');
+                $(to).trigger('change');
+                $(rangeInput).trigger('change');
+              }
+            },
+            onReady: function (selectedDates, _dateStr, instance) {
+              if (selectedDates.length === 2) {
+                from.value = instance.formatDate(selectedDates[0], format);
+                to.value = instance.formatDate(selectedDates[1], format);
+              }
+            },
+          });
+
+          return;
+        }
+
+        // Legacy: two linked single-date pickers.
         if (from._flatpickr) from._flatpickr.destroy();
         if (to._flatpickr) to._flatpickr.destroy();
 
-        var format = wrap.getAttribute('data-date-format') || 'Y-m-d';
         var fromPicker = flatpickr(from, {
           dateFormat: format,
           allowInput: true,
@@ -1003,6 +1057,12 @@
           active += 1;
         }
       });
+      // Count a date range as one active filter when either end is set.
+      var fromVal = ($filter.find('[data-sehat-filter-panel] [name="from"]').val() || '').trim();
+      var toVal = ($filter.find('[data-sehat-filter-panel] [name="to"]').val() || '').trim();
+      if (fromVal || toVal) {
+        active += 1;
+      }
       var $badge = $filter.find('[data-sehat-filter-badge]');
       if (!$badge.length) {
         return;
@@ -1012,6 +1072,18 @@
       } else {
         $badge.text('').prop('hidden', true);
       }
+    },
+
+    clearDateRange: function ($scope) {
+      $scope = $($scope);
+      $scope.find('.js-daterange, [data-sehat-range-input]').each(function () {
+        if (this._flatpickr) {
+          this._flatpickr.clear();
+        } else {
+          $(this).val('');
+        }
+      });
+      $scope.find('[name="from"], [name="to"]').val('');
     },
 
     bindList: function ($list) {
@@ -1034,8 +1106,13 @@
           self.refreshList($list, { page: 1 }, true);
         });
 
-        // Live search: debounce keyup / input on text fields
+        // Live search: debounce keyup / input on text fields (search box only)
         $filter.on('keyup.sehatList input.sehatList', 'input[type="text"], input[type="search"], input:not([type]), .sehat-search-input', function (e) {
+          var $field = $(this);
+          // Filter-panel fields + range picker apply only via Apply Filter.
+          if ($field.closest('[data-sehat-filter-panel]').length || $field.is('.js-daterange, [data-sehat-range-input], .js-datepicker')) {
+            return;
+          }
           // Ignore pure modifier / navigation keys that don't change value
           if (e.type === 'keyup' && e.key && ['Shift', 'Control', 'Alt', 'Meta', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab', 'Escape'].indexOf(e.key) !== -1) {
             return;
@@ -1047,10 +1124,19 @@
         });
 
         // Instant filter on select / datepicker change (Select2 triggers change)
-        // Skip selects inside apply-style filter panels — those use Apply / Clear All
-        $filter.on('change.sehatList', 'select, input[type="date"], .js-datepicker', function () {
+        // Skip fields inside apply-style filter panels — those use Apply / Clear All
+        $filter.on('change.sehatList', 'select, input[type="date"], .js-datepicker, .js-daterange', function () {
           if ($(this).closest('[data-sehat-filter-panel]').length) {
             return;
+          }
+          // Range picker fires while selecting the first date; wait until both ends exist.
+          if ($(this).is('.js-daterange')) {
+            var $wrap = $(this).closest('[data-sehat-daterange]');
+            var fromVal = ($wrap.find('[name="from"]').val() || '').trim();
+            var toVal = ($wrap.find('[name="to"]').val() || '').trim();
+            if ((fromVal && !toVal) || (!fromVal && toVal)) {
+              return;
+            }
           }
           clearTimeout(searchTimer);
           self.refreshList($list, { page: 1 }, true);
@@ -1068,9 +1154,11 @@
                 $sel.trigger('change.select2');
               }
             });
+            self.clearDateRange($panel);
           } else {
             $filter[0].reset();
             $filter.find('select.js-select2').val(null).trigger('change.select2');
+            self.clearDateRange($filter);
           }
           self.updateFilterBadge($filter);
           self.refreshList($list, { page: 1 }, true);

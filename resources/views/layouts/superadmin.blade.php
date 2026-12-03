@@ -6,11 +6,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Super Admin') | Sehat</title>
     @include('partials.sehat-favicon')
-    <style>html{overflow-y:auto;overflow-x:hidden;background-color:#F4F7FB}body{overflow-x:hidden;max-width:100%;background-color:#F4F7FB}</style>
+    @include('partials.sehat-head-boot')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     @include('partials.sehat-vendor-styles')
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=49" rel="stylesheet">
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=61" rel="stylesheet">
     @stack('styles')
 </head>
 <body class="sehat-app">

@@ -32,6 +32,7 @@ class Patient extends TenantModel
     protected $fillable = [
         'patient_code', 'name', 'gender', 'date_of_birth', 'mobile', 'email',
         'address', 'blood_group', 'allergies', 'company_id', 'contractor_id', 'charges',
+        'total_paid', 'outstanding_balance',
         'payment_status', 'payment_type',
         'registration_date', 'parent_patient_id', 'family_relation', 'status', 'notes',
     ];
@@ -42,6 +43,8 @@ class Patient extends TenantModel
             'date_of_birth' => 'date',
             'registration_date' => 'date',
             'charges' => 'decimal:2',
+            'total_paid' => 'decimal:2',
+            'outstanding_balance' => 'decimal:2',
         ];
     }
 
@@ -80,6 +83,16 @@ class Patient extends TenantModel
         return $this->hasMany(PatientDocument::class);
     }
 
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(PatientLedger::class)->latest('entry_date')->latest('id');
+    }
+
+    public function paymentAllocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
+    }
+
     public function isFamilyHead(): bool
     {
         return $this->parent_patient_id === null;
@@ -98,6 +111,25 @@ class Patient extends TenantModel
     public function paymentStatusLabel(): string
     {
         return self::PAYMENT_STATUSES[$this->payment_status] ?? ucfirst((string) $this->payment_status);
+    }
+
+    /**
+     * Account settlement status derived from balances (paid / partial / unpaid).
+     */
+    public function accountStatus(): string
+    {
+        $outstanding = round((float) ($this->outstanding_balance ?? 0), 2);
+        $paid = round((float) ($this->total_paid ?? 0), 2);
+
+        if ($outstanding <= 0) {
+            return 'paid';
+        }
+
+        if ($paid > 0) {
+            return 'partial';
+        }
+
+        return 'unpaid';
     }
 
     public function paymentTypeLabel(): string

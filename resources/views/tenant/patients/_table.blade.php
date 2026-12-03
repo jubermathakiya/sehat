@@ -52,7 +52,7 @@
                     @endif
                 </td>
                 <td class="text-center">{{ $patient->mobile ?: '—' }}</td>
-                <td class="text-center">@include('partials.sehat-status-badge', ['status' => $patient->payment_status ?: ($patient->isLocal() ? 'paid' : 'unpaid')])</td>
+                <td class="text-center">@include('partials.sehat-status-badge', ['status' => $patient->accountStatus()])</td>
                 <td class="text-center">{{ $patient->paymentTypeLabel() ?: '—' }}</td>
                 <td class="text-start">
                     <div class="sehat-row-actions">

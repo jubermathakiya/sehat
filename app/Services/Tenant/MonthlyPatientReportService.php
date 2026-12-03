@@ -84,7 +84,10 @@ class MonthlyPatientReportService
         $patients = $query->get();
 
         $families = $this->groupFamilies($patients);
-        $summary = $this->summarize($patients, $families);
+        $previousMonthStart = (clone $start)->subMonthNoOverflow()->startOfMonth();
+        $previousMonthEnd = (clone $previousMonthStart)->endOfMonth();
+        $previousMonthDue = $this->previousMonthDueAmount($previousMonthStart, $previousMonthEnd, $companyId, $contractorId);
+        $summary = $this->summarize($patients, $families, $previousMonthDue);
 
         $companies = Company::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
         $contractorsQuery = Contractor::query()->where('status', 'active')->orderBy('name');
@@ -100,6 +103,7 @@ class MonthlyPatientReportService
             'financial_year' => $financialYear,
             'financial_year_label' => FinancialYear::label($financialYear),
             'month_label' => $start->format('F Y'),
+            'previous_month_label' => $previousMonthStart->format('F Y'),
             'company_id' => $companyId,
             'contractor_id' => $contractorId,
             'payment' => $payment,
@@ -113,6 +117,39 @@ class MonthlyPatientReportService
             'from' => $start->toDateString(),
             'to' => $end->toDateString(),
         ];
+    }
+
+    /**
+     * Outstanding unpaid charges from the previous calendar month only.
+     */
+    protected function previousMonthDueAmount(
+        Carbon $start,
+        Carbon $end,
+        ?int $companyId,
+        ?int $contractorId
+    ): float {
+        $query = Patient::query()
+            ->where(function ($builder) use ($start, $end) {
+                $builder->whereBetween('registration_date', [$start->toDateString(), $end->toDateString()])
+                    ->orWhere(function ($inner) use ($start, $end) {
+                        $inner->whereNull('registration_date')
+                            ->whereBetween('created_at', [$start, $end]);
+                    });
+            })
+            ->where(function ($builder) {
+                $builder->whereNull('payment_status')
+                    ->orWhere('payment_status', '!=', 'paid');
+            });
+
+        if ($companyId) {
+            $query->where('company_id', $companyId);
+        }
+
+        if ($contractorId) {
+            $query->where('contractor_id', $contractorId);
+        }
+
+        return round((float) $query->sum('charges'), 2);
     }
 
     /**
@@ -176,13 +213,13 @@ class MonthlyPatientReportService
      * @param  Collection<int, array<string, mixed>>  $families
      * @return array<string, float|int>
      */
-    protected function summarize(Collection $patients, Collection $families): array
+    protected function summarize(Collection $patients, Collection $families, float $previousMonthDue): array
     {
         $totalCharges = (float) $patients->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
         $totalReceived = (float) $patients
             ->filter(fn (Patient $p) => ($p->payment_status ?? '') === 'paid')
             ->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
-        $totalPending = (float) $patients
+        $currentMonthPending = (float) $patients
             ->filter(fn (Patient $p) => ($p->payment_status ?? '') !== 'paid')
             ->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
 
@@ -191,7 +228,9 @@ class MonthlyPatientReportService
             'families' => $families->count(),
             'total_charges' => round($totalCharges, 2),
             'total_received' => round($totalReceived, 2),
-            'total_pending' => round($totalPending, 2),
+            // Due amount shown on report = previous month unpaid only
+            'total_pending' => round($previousMonthDue, 2),
+            'current_month_pending' => round($currentMonthPending, 2),
             'paid_patients' => $patients->where('payment_status', 'paid')->count(),
             'unpaid_patients' => $patients->filter(fn (Patient $p) => ($p->payment_status ?? '') !== 'paid')->count(),
         ];

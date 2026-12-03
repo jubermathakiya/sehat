@@ -4,6 +4,10 @@ use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CompanyController;
 use App\Http\Controllers\Tenant\ContractorController;
 use App\Http\Controllers\Tenant\DashboardController;
+use App\Http\Controllers\Tenant\ExpenseCategoryController;
+use App\Http\Controllers\Tenant\ExpenseController;
+use App\Http\Controllers\Tenant\FinanceDashboardController;
+use App\Http\Controllers\Tenant\FinanceReportController;
 use App\Http\Controllers\Tenant\FinancialYearController;
 use App\Http\Controllers\Tenant\MedicalHistoryController;
 use App\Http\Controllers\Tenant\MedicineController;
@@ -12,7 +16,9 @@ use App\Http\Controllers\Tenant\MedicinePharmacyReportController;
 use App\Http\Controllers\Tenant\MedicinePurchaseController;
 use App\Http\Controllers\Tenant\MedicinePurchaseReturnController;
 use App\Http\Controllers\Tenant\MedicineSupplierController;
+use App\Http\Controllers\Tenant\PatientAccountController;
 use App\Http\Controllers\Tenant\PatientController;
+use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PrescriptionController;
 use App\Http\Controllers\Tenant\ProfileController;
 use App\Http\Controllers\Tenant\ReportController;
@@ -94,6 +100,32 @@ Route::middleware(['web', 'tenant.prepare'])->prefix('clinic')->name('tenant.')-
         Route::resource('medical-histories', MedicalHistoryController::class)->except(['show']);
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+
+        // Finance module
+        Route::get('finance', [FinanceDashboardController::class, 'index'])->name('finance.dashboard');
+
+        Route::get('payments/outstanding-patients', [PaymentController::class, 'outstandingPatients'])
+            ->name('payments.outstanding-patients');
+        Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show']);
+
+        Route::get('patient-accounts', [PatientAccountController::class, 'index'])->name('patient-accounts.index');
+        Route::get('patient-accounts/{patient}', [PatientAccountController::class, 'show'])->name('patient-accounts.show');
+        Route::post('patient-accounts/{patient}/adjustments', [PatientAccountController::class, 'storeAdjustment'])
+            ->name('patient-accounts.adjustments.store');
+        Route::post('patient-accounts/{patient}/payments', [PatientAccountController::class, 'storePayment'])
+            ->name('patient-accounts.payments.store');
+
+        Route::resource('expenses', ExpenseController::class)->except(['show']);
+        Route::resource('expense-categories', ExpenseCategoryController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('finance-reports', [FinanceReportController::class, 'index'])->name('finance-reports.index');
+        Route::get('finance-reports/payments', [FinanceReportController::class, 'payments'])->name('finance-reports.payments');
+        Route::get('finance-reports/expenses', [FinanceReportController::class, 'expenses'])->name('finance-reports.expenses');
+        Route::get('finance-reports/patient-outstanding', [FinanceReportController::class, 'patientOutstanding'])->name('finance-reports.patient-outstanding');
+        Route::get('finance-reports/company-outstanding', [FinanceReportController::class, 'companyOutstanding'])->name('finance-reports.company-outstanding');
+        Route::get('finance-reports/contractor-outstanding', [FinanceReportController::class, 'contractorOutstanding'])->name('finance-reports.contractor-outstanding');
+        Route::get('finance-reports/patient-ledger', [FinanceReportController::class, 'patientLedger'])->name('finance-reports.patient-ledger');
+        Route::get('finance-reports/income-expense', [FinanceReportController::class, 'incomeExpense'])->name('finance-reports.income-expense');
 
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');

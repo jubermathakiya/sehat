@@ -1,5 +1,7 @@
-/* Sehat – Medical SaaS Theme (Navy + Orange primary + Teal/Green accent) */
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+/* Sehat – Medical SaaS Theme (Navy + Orange primary + Teal/Green accent)
+ * Fonts are loaded from layouts via partials/sehat-head-boot.blade.php (not @import)
+ * so text does not flash/swap on page refresh.
+ */
 
 :root {
   /* Color swap applied: former teal/green roles → orange; former orange roles → teal/green */
@@ -66,8 +68,27 @@ html {
 }
 
 body,
-body.sehat-app {
+body.sehat-app,
+.sehat-app,
+.sehat-app h1,
+.sehat-app h2,
+.sehat-app h3,
+.sehat-app h4,
+.sehat-app h5,
+.sehat-app h6,
+.sehat-app .btn,
+.sehat-app .form-control,
+.sehat-app .form-select,
+.sehat-app .dropdown-menu,
+.sehat-app .page-title,
+.sehat-app .sehat-table,
+.sehat-app .select2-container,
+.sehat-app .flatpickr-calendar {
   font-family: var(--sehat-font);
+}
+
+body,
+body.sehat-app {
   background: var(--sehat-surface);
   color: #1e293b;
   min-height: 100vh;
@@ -686,6 +707,40 @@ a.sehat-fy-chip.sehat-fy-chip--static,
   min-width: 0;
 }
 
+.sehat-list-filters .sehat-daterange {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.sehat-list-filters .sehat-daterange .js-daterange,
+.sehat-list-filters .js-daterange {
+  width: 270px;
+  min-width: 230px;
+  max-width: 320px;
+  flex: 0 0 270px;
+  cursor: pointer;
+}
+
+.sehat-app .js-daterange.form-control,
+.sehat-app .js-daterange.form-control[readonly],
+.sehat-app .flatpickr-input.js-daterange,
+.sehat-filter-panel .js-daterange.form-control,
+.sehat-filter-panel .js-daterange.form-control[readonly] {
+  background: #fff !important;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sehat-filter-panel .sehat-daterange,
+.sehat-filter-panel .sehat-daterange .js-daterange,
+.sehat-filter-panel .js-daterange {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: 1 1 auto;
+}
+
 .sehat-list-filters .form-control,
 .sehat-list-filters .form-select,
 .sehat-search-input {
@@ -918,6 +973,12 @@ a.sehat-fy-chip.sehat-fy-chip--static,
     width: 180px;
     flex-basis: 180px;
   }
+
+  .sehat-list-filters .sehat-daterange .js-daterange,
+  .sehat-list-filters .js-daterange {
+    width: 230px;
+    flex-basis: 230px;
+  }
 }
 
 @media (max-width: 767.98px) {
@@ -936,6 +997,9 @@ a.sehat-fy-chip.sehat-fy-chip--static,
   .sehat-list-filters .form-control,
   .sehat-list-filters .form-select,
   .sehat-list-filters .select2-container,
+  .sehat-list-filters .sehat-daterange,
+  .sehat-list-filters .sehat-daterange .js-daterange,
+  .sehat-list-filters .js-daterange,
   .sehat-search-input {
     width: 100% !important;
     max-width: none;
