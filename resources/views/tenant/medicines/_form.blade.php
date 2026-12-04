@@ -62,17 +62,17 @@
     </div>
     <div class="col-md-3">
         <label class="form-label">Price</label>
-        <input type="number" step="0.01" name="price" class="form-control @error('price') is-invalid @enderror" value="{{ old('price', $medicine?->price ?? 0) }}" min="0">
+        <input type="number" step="1" name="price" class="form-control js-amount @error('price') is-invalid @enderror" data-sehat-amount value="{{ old('price', $medicine?->price !== null ? (int) $medicine->price : 0) }}" min="0" placeholder="0">
         @error('price')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-3">
         <label class="form-label">MRP</label>
-        <input type="number" step="0.01" name="mrp" class="form-control @error('mrp') is-invalid @enderror" value="{{ old('mrp', $medicine?->mrp) }}" min="0">
+        <input type="number" step="1" name="mrp" class="form-control js-amount @error('mrp') is-invalid @enderror" data-sehat-amount value="{{ old('mrp', $medicine?->mrp !== null ? (int) $medicine->mrp : '') }}" min="0" placeholder="0">
         @error('mrp')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-3">
         <label class="form-label">Purchase rate</label>
-        <input type="number" step="0.01" name="purchase_rate" class="form-control @error('purchase_rate') is-invalid @enderror" value="{{ old('purchase_rate', $medicine?->purchase_rate) }}" min="0">
+        <input type="number" step="1" name="purchase_rate" class="form-control js-amount @error('purchase_rate') is-invalid @enderror" data-sehat-amount value="{{ old('purchase_rate', $medicine?->purchase_rate !== null ? (int) $medicine->purchase_rate : '') }}" min="0" placeholder="0">
         @error('purchase_rate')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-3">

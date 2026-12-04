@@ -35,8 +35,8 @@ class Payment extends TenantModel
     {
         return [
             'payment_date' => 'date',
-            'amount' => 'decimal:2',
-            'allocated_amount' => 'decimal:2',
+            'amount' => 'integer',
+            'allocated_amount' => 'integer',
         ];
     }
 

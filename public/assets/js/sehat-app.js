@@ -21,6 +21,7 @@
       var $root = root ? $(root) : $(document);
       this.select2($root);
       this.datepicker($root);
+      this.bindAmountFields($root);
       this.bindAjaxForms($root);
       this.bindLiveValidation($root);
       this.bindDeletes($root);
@@ -357,6 +358,11 @@
       $field.removeClass('is-invalid');
       var $target = this.fieldDisplayTarget($field);
       $target.removeClass('is-invalid');
+      var $group = $field.closest('.input-group, .sehat-amount-group');
+      if ($group.length) {
+        $group.removeClass('is-invalid');
+        $group.next('.invalid-feedback').remove();
+      }
       // Remove JS + Blade error messages immediately after the field / Select2
       $target.next('.invalid-feedback').remove();
     },
@@ -370,7 +376,22 @@
       $field.addClass('is-invalid');
       var $target = this.fieldDisplayTarget($field);
       $target.addClass('is-invalid');
-      $target.after($('<div class="invalid-feedback sehat-js-error d-block"></div>').text(message));
+
+      // Compact table / amount-group controls: highlight only — never inject inline text
+      // (breaks layout). Toast / form-level messaging covers the copy.
+      var skipInline = $field.is('[data-sehat-no-inline-error]')
+        || $field.hasClass('allocation-amount')
+        || $field.closest('td, .allocation-amount-wrap').length > 0;
+      if (skipInline) {
+        $field.closest('.input-group, .sehat-amount-group').addClass('is-invalid');
+        return;
+      }
+
+      var $anchor = $field.closest('.input-group, .sehat-amount-group');
+      if (!$anchor.length) {
+        $anchor = $target;
+      }
+      $anchor.after($('<div class="invalid-feedback sehat-js-error d-block"></div>').text(message));
     },
 
     clearErrors: function ($form) {
@@ -397,6 +418,125 @@
      * Validate a single field with the same rules as validateForm.
      * @returns {{valid:boolean, message:?string}}
      */
+    /**
+     * Whole-rupee amount fields (no decimals). Matches name/class/data attributes.
+     */
+    isAmountField: function ($field) {
+      $field = $($field);
+      if (!$field.length || !$field.is('input')) {
+        return false;
+      }
+      if ($field.is('[data-sehat-amount="false"], [data-sehat-skip-amount]')) {
+        return false;
+      }
+      if ($field.is('.js-amount, .amount-input, [data-sehat-amount]')) {
+        return true;
+      }
+      var name = String($field.attr('name') || '').toLowerCase();
+      if (!name) {
+        return false;
+      }
+      // Exclude percent / qty style fields
+      if (/(percent|qty|quantity|stock|reorder|days|month|year|page|limit)/.test(name)) {
+        return false;
+      }
+      return (
+        name === 'amount' ||
+        name === 'charges' ||
+        name === 'price' ||
+        name === 'mrp' ||
+        name === 'purchase_rate' ||
+        name === 'opening_balance' ||
+        name === 'grand_total' ||
+        name === 'line_amount' ||
+        name === 'paid_amount' ||
+        name === 'subtotal' ||
+        name === 'total_discount' ||
+        name === 'gst_amount' ||
+        name === 'cgst' ||
+        name === 'sgst' ||
+        name === 'round_off' ||
+        name === 'rate' ||
+        /\[amount\]$/.test(name) ||
+        /\[charges\]$/.test(name) ||
+        /\[price\]$/.test(name) ||
+        /\[mrp\]$/.test(name) ||
+        /\[purchase_rate\]$/.test(name) ||
+        /\[line_amount\]$/.test(name) ||
+        /\[grand_total\]$/.test(name) ||
+        /\[rate\]$/.test(name) ||
+        name.indexOf('invoice[') === 0 && /(amount|total|subtotal|discount|cgst|sgst|round_off|mrp|rate)/.test(name)
+      );
+    },
+
+    sanitizeAmountValue: function (raw, allowSigned) {
+      var str = String(raw == null ? '' : raw);
+      if (allowSigned) {
+        var neg = str.trim().charAt(0) === '-';
+        var digits = str.replace(/\D+/g, '');
+        return neg && digits !== '' ? '-' + digits : digits;
+      }
+      return str.replace(/\D+/g, '');
+    },
+
+    bindAmountFields: function ($root) {
+      var self = this;
+      var $scope = $root && $root.jquery ? $root : $($root || document);
+      var $inputs = $scope.find('input').addBack('input').filter(function () {
+        return self.isAmountField($(this));
+      });
+
+      $inputs.each(function () {
+        var $el = $(this);
+        if ($el.data('sehat-amount-bound')) {
+          return;
+        }
+        $el.data('sehat-amount-bound', true);
+        var signed = $el.is('[data-sehat-amount-signed]') || Number($el.attr('min')) < 0;
+        $el.attr({
+          inputmode: 'numeric',
+          pattern: signed ? '-?\\d*' : '\\d*',
+          step: '1',
+        });
+        if (!$el.attr('placeholder')) {
+          $el.attr('placeholder', '0');
+        }
+        $el.addClass('js-amount amount-input');
+
+        $el.on('keydown.sehatAmount', function (e) {
+          // Allow control/nav keys
+          if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            [8, 9, 13, 27, 35, 36, 37, 38, 39, 40, 46].indexOf(e.keyCode) !== -1
+          ) {
+            return;
+          }
+          if (signed && e.key === '-' && String($el.val() || '').indexOf('-') === -1 && ($el[0].selectionStart || 0) === 0) {
+            return;
+          }
+          // Block decimals, letters, specials — allow digits only
+          if (!/^\d$/.test(e.key) && e.key.length === 1) {
+            e.preventDefault();
+          }
+        });
+
+        $el.on('input.sehatAmount paste.sehatAmount', function () {
+          var cleaned = self.sanitizeAmountValue($el.val(), signed);
+          if ($el.val() !== cleaned) {
+            $el.val(cleaned);
+          }
+        });
+
+        $el.on('blur.sehatAmount', function () {
+          var cleaned = self.sanitizeAmountValue($el.val(), signed);
+          $el.val(cleaned);
+          if ($el.closest('form').data('sehat-validation-attempted')) {
+            self.revalidateField($el);
+          }
+        });
+      });
+    },
+
     validateField: function ($field) {
       $field = $($field);
       if (!$field.length || $field.is(':disabled') || !$field.attr('name')) {
@@ -418,7 +558,23 @@
         }
       }
 
-      if ($field.is('input[type="number"], [data-sehat-numeric]')) {
+      // Global integer amount rule
+      if (this.isAmountField($field) && !empty) {
+        var amountStr = (val || '').toString().trim();
+        var signedField = $field.is('[data-sehat-amount-signed]') || Number($field.attr('min')) < 0;
+        if (!(signedField ? /^-?\d+$/ : /^\d+$/).test(amountStr)) {
+          return { valid: false, message: 'Amount must be a whole number (0-9 only). Decimals are not allowed.' };
+        }
+        var amountNum = Number(amountStr);
+        var amin = $field.attr('min');
+        var amax = $field.attr('max');
+        if (amin !== undefined && amin !== '' && amountNum < Number(amin)) {
+          return { valid: false, message: 'Amount must be at least ' + amin + '.' };
+        }
+        if (amax !== undefined && amax !== '' && amountNum > Number(amax)) {
+          return { valid: false, message: 'Amount must be at most ' + amax + '.' };
+        }
+      } else if ($field.is('input[type="number"], [data-sehat-numeric]')) {
         var numStr = (val || '').toString().trim();
         if (numStr) {
           if (isNaN(Number(numStr))) {
@@ -622,20 +778,80 @@
 
     /* ——— Notifications ——— */
     toast: function (type, message) {
+      if (!message) {
+        return;
+      }
       if (typeof Swal === 'undefined') {
         window.alert(message);
         return;
       }
       var icon = type === 'error' ? 'error' : type === 'warning' ? 'warning' : type === 'info' ? 'info' : 'success';
+      var text = String(message);
       Swal.fire({
         toast: true,
         position: 'top-end',
         icon: icon,
-        title: message,
+        title: text,
         showConfirmButton: false,
-        timer: 3200,
+        timer: Math.min(8000, Math.max(3200, text.length * 40)),
         timerProgressBar: true,
         customClass: { popup: 'sehat-swal-toast' },
+      });
+    },
+
+    /**
+     * Flatten Laravel-style { errors: { field: [msg] }, message } into unique strings.
+     */
+    collectErrorMessages: function (payload) {
+      var messages = [];
+      var seen = {};
+
+      function push(msg) {
+        msg = String(msg || '').trim();
+        if (!msg || seen[msg]) {
+          return;
+        }
+        seen[msg] = true;
+        messages.push(msg);
+      }
+
+      if (!payload || typeof payload !== 'object') {
+        return messages;
+      }
+
+      if (payload.errors && typeof payload.errors === 'object') {
+        Object.keys(payload.errors).forEach(function (key) {
+          var value = payload.errors[key];
+          if (Array.isArray(value)) {
+            value.forEach(push);
+          } else if (value) {
+            push(value);
+          }
+        });
+      }
+
+      if (payload.message) {
+        push(payload.message);
+      }
+      if (payload.error) {
+        push(payload.error);
+      }
+
+      return messages;
+    },
+
+    toastErrors: function (payload, fallback) {
+      var messages = this.collectErrorMessages(payload);
+      if (!messages.length) {
+        this.toast('error', fallback || 'Something went wrong. Please try again.');
+        return;
+      }
+      // One toast per unique backend message so none are lost.
+      var self = this;
+      messages.forEach(function (msg, index) {
+        window.setTimeout(function () {
+          self.toast('error', msg);
+        }, index * 280);
       });
     },
 
@@ -679,8 +895,16 @@
 
       return $.ajax(opts)
         .fail(function (xhr) {
-          if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors && opts.$form) {
-            SehatUI.showErrors(opts.$form, xhr.responseJSON.errors);
+          if (xhr.status === 422) {
+            if (opts.$form && xhr.responseJSON && xhr.responseJSON.errors) {
+              SehatUI.showErrors(opts.$form, xhr.responseJSON.errors);
+            }
+            if (!opts.silent) {
+              SehatUI.toastErrors(
+                xhr.responseJSON,
+                'Please fix the highlighted errors and try again.'
+              );
+            }
             return;
           }
           if (xhr.status === 419) {
@@ -702,9 +926,10 @@
             return;
           }
           if (!opts.silent) {
-            var msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) ||
-              'Something went wrong. Please try again.';
-            SehatUI.toast('error', msg);
+            SehatUI.toastErrors(
+              xhr.responseJSON,
+              'Something went wrong. Please try again.'
+            );
           }
         })
         .always(function () {

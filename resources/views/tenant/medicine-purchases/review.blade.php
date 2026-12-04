@@ -212,34 +212,34 @@
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">Subtotal</label>
-                        <input type="number" step="0.01" min="0" name="invoice[subtotal]" id="invoiceSubtotal" class="form-control" value="{{ $invoiceData['subtotal'] ?? '' }}">
+                        <input type="number" step="1" min="0" name="invoice[subtotal]" id="invoiceSubtotal" class="form-control js-amount" data-sehat-amount value="{{ isset($invoiceData['subtotal']) ? (int) round((float) $invoiceData['subtotal']) : '' }}" placeholder="0">
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">Discount</label>
-                        <input type="number" step="0.01" min="0" name="invoice[total_discount]" id="invoiceDiscount" class="form-control" value="{{ $invoiceData['total_discount'] ?? 0 }}">
+                        <input type="number" step="1" min="0" name="invoice[total_discount]" id="invoiceDiscount" class="form-control js-amount" data-sehat-amount value="{{ (int) round((float) ($invoiceData['total_discount'] ?? 0)) }}" placeholder="0">
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">GST</label>
-                        <input type="number" step="0.01" min="0" name="invoice[gst_amount]" id="invoiceGst" class="form-control" value="{{ $invoiceData['gst_amount'] ?? 0 }}">
+                        <input type="number" step="1" min="0" name="invoice[gst_amount]" id="invoiceGst" class="form-control js-amount" data-sehat-amount value="{{ (int) round((float) ($invoiceData['gst_amount'] ?? 0)) }}" placeholder="0">
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">CGST</label>
-                        <input type="number" step="0.01" min="0" name="invoice[cgst]" class="form-control" value="{{ $invoiceData['cgst'] ?? 0 }}">
+                        <input type="number" step="1" min="0" name="invoice[cgst]" class="form-control js-amount" data-sehat-amount value="{{ (int) round((float) ($invoiceData['cgst'] ?? 0)) }}" placeholder="0">
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">SGST</label>
-                        <input type="number" step="0.01" min="0" name="invoice[sgst]" class="form-control" value="{{ $invoiceData['sgst'] ?? 0 }}">
+                        <input type="number" step="1" min="0" name="invoice[sgst]" class="form-control js-amount" data-sehat-amount value="{{ (int) round((float) ($invoiceData['sgst'] ?? 0)) }}" placeholder="0">
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
                         <label class="form-label">Round off</label>
-                        <input type="number" step="0.01" name="invoice[round_off]" id="invoiceRoundOff" class="form-control" value="{{ $invoiceData['round_off'] ?? 0 }}">
+                        <input type="number" step="1" name="invoice[round_off]" id="invoiceRoundOff" class="form-control js-amount" data-sehat-amount data-sehat-amount-signed value="{{ (int) round((float) ($invoiceData['round_off'] ?? 0)) }}" placeholder="0">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Grand total</label>
-                        <input type="number" step="0.01" min="0" name="invoice[grand_total]" id="invoiceGrandTotal" class="form-control fw-semibold {{ $purchase->totals_mismatch ? 'border-danger' : '' }}" value="{{ $invoiceData['grand_total'] ?? '' }}">
+                        <input type="number" step="1" min="0" name="invoice[grand_total]" id="invoiceGrandTotal" class="form-control js-amount fw-semibold {{ $purchase->totals_mismatch ? 'border-danger' : '' }}" data-sehat-amount value="{{ isset($invoiceData['grand_total']) ? (int) round((float) $invoiceData['grand_total']) : '' }}" placeholder="0">
                     </div>
                     <div class="col-md-8 d-flex align-items-end">
-                        <div class="small text-muted" id="calcHint">Line total: ₹0.00</div>
+                        <div class="small text-muted" id="calcHint">Line total: ₹0</div>
                     </div>
                 </div>
             </div>
@@ -337,13 +337,13 @@
   }
 
   function calcLine(row) {
-    const qty = parseFloat(row.querySelector('[data-field=quantity]')?.value || 0) || 0;
-    const rate = parseFloat(row.querySelector('[data-field=purchase_rate]')?.value || 0) || 0;
+    const qty = Math.round(Number(row.querySelector('[data-field=quantity]')?.value || 0) || 0);
+    const rate = Math.round(Number(row.querySelector('[data-field=purchase_rate]')?.value || 0) || 0);
     const disc = parseFloat(row.querySelector('[data-field=discount_percent]')?.value || 0) || 0;
-    const amount = Math.round((qty * rate) * (1 - (disc / 100)) * 100) / 100;
+    const amount = Math.round((qty * rate) * (1 - (disc / 100)));
     const amountInput = row.querySelector('[data-field=line_amount]');
     if (amountInput && document.activeElement !== amountInput) {
-      amountInput.value = amount.toFixed(2);
+      amountInput.value = String(amount);
     }
     return amount;
   }
@@ -351,10 +351,10 @@
   function showLineTotal() {
     let total = 0;
     body.querySelectorAll('tr.purchase-item-row').forEach(row => {
-      total += parseFloat(row.querySelector('[data-field=line_amount]')?.value || 0) || 0;
+      total += Math.round(Number(row.querySelector('[data-field=line_amount]')?.value || 0) || 0);
     });
     const hint = document.getElementById('calcHint');
-    if (hint) hint.textContent = 'Line total: ₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (hint) hint.textContent = 'Line total: ₹' + total.toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
   function addRow(data = {}) {
@@ -379,16 +379,16 @@
           ${medicineOptions(data.medicine_id)}
         </select>
         ${confidence !== null ? `<div class="small mt-1 ${low ? 'text-warning' : 'text-muted'}">Confidence: ${confidence}%</div>` : ''}
-        <input type="number" step="0.01" min="0" name="items[${idx}][mrp]" class="form-control form-control-sm mt-1" value="${escapeHtml(data.mrp ?? '')}" placeholder="MRP">
+        <input type="number" step="1" min="0" name="items[${idx}][mrp]" class="form-control form-control-sm mt-1 js-amount" data-sehat-amount value="${escapeHtml(data.mrp != null && data.mrp !== '' ? Math.round(Number(data.mrp)) : '')}" placeholder="MRP">
       </td>
       <td><input name="items[${idx}][batch_number]" class="form-control form-control-sm" value="${escapeHtml(data.batch_number || '')}"></td>
       <td><input type="text" name="items[${idx}][expiry_date]" class="form-control form-control-sm js-datepicker" value="${escapeHtml(data.expiry_date || '')}" autocomplete="off" placeholder="YYYY-MM-DD"></td>
       <td><input type="number" min="0" name="items[${idx}][quantity]" class="form-control form-control-sm" data-field="quantity" value="${escapeHtml(data.quantity ?? 0)}"></td>
       <td><input type="number" min="0" name="items[${idx}][free_quantity]" class="form-control form-control-sm" value="${escapeHtml(data.free_quantity ?? 0)}"></td>
-      <td><input type="number" step="0.01" min="0" name="items[${idx}][purchase_rate]" class="form-control form-control-sm" data-field="purchase_rate" value="${escapeHtml(data.purchase_rate ?? '')}"></td>
-      <td><input type="number" step="0.01" min="0" max="100" name="items[${idx}][discount_percent]" class="form-control form-control-sm" data-field="discount_percent" value="${escapeHtml(data.discount_percent ?? 0)}"></td>
-      <td><input type="number" step="0.01" min="0" max="100" name="items[${idx}][gst_percent]" class="form-control form-control-sm" value="${escapeHtml(data.gst_percent ?? '')}"></td>
-      <td><input type="number" step="0.01" min="0" name="items[${idx}][line_amount]" class="form-control form-control-sm" data-field="line_amount" value="${escapeHtml(data.line_amount ?? '')}"></td>
+      <td><input type="number" step="1" min="0" name="items[${idx}][purchase_rate]" class="form-control form-control-sm js-amount" data-sehat-amount data-field="purchase_rate" value="${escapeHtml(data.purchase_rate != null && data.purchase_rate !== '' ? Math.round(Number(data.purchase_rate)) : '')}"></td>
+      <td><input type="number" step="0.01" min="0" max="100" name="items[${idx}][discount_percent]" class="form-control form-control-sm" data-field="discount_percent" data-sehat-skip-amount value="${escapeHtml(data.discount_percent ?? 0)}"></td>
+      <td><input type="number" step="0.01" min="0" max="100" name="items[${idx}][gst_percent]" class="form-control form-control-sm" data-sehat-skip-amount value="${escapeHtml(data.gst_percent ?? '')}"></td>
+      <td><input type="number" step="1" min="0" name="items[${idx}][line_amount]" class="form-control form-control-sm js-amount" data-sehat-amount data-field="line_amount" value="${escapeHtml(data.line_amount != null && data.line_amount !== '' ? Math.round(Number(data.line_amount)) : '')}"></td>
       <td class="text-center">
         <input type="hidden" name="items[${idx}][create_medicine]" value="0">
         <input class="form-check-input" type="checkbox" name="items[${idx}][create_medicine]" value="1" ${createChecked ? 'checked' : ''} title="Create medicine">
@@ -406,6 +406,9 @@
       window.initSehatDatepickers(tr);
     } else if (window.jQuery && jQuery.fn.datepicker) {
       jQuery(tr).find('.js-datepicker').datepicker({ format: 'yyyy-mm-dd', autoclose: true });
+    }
+    if (window.SehatUI && typeof SehatUI.bindAmountFields === 'function') {
+      SehatUI.bindAmountFields(tr);
     }
 
     tr.querySelectorAll('[data-field=quantity], [data-field=purchase_rate], [data-field=discount_percent]').forEach(el => {

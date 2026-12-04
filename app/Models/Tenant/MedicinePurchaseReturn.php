@@ -18,7 +18,7 @@ class MedicinePurchaseReturn extends TenantModel
     {
         return [
             'return_date' => 'date',
-            'total_amount' => 'decimal:2',
+            'total_amount' => 'integer',
         ];
     }
 

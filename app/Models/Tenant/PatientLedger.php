@@ -37,9 +37,9 @@ class PatientLedger extends TenantModel
     {
         return [
             'entry_date' => 'date',
-            'debit' => 'decimal:2',
-            'credit' => 'decimal:2',
-            'balance_after' => 'decimal:2',
+            'debit' => 'integer',
+            'credit' => 'integer',
+            'balance_after' => 'integer',
         ];
     }
 

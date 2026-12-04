@@ -21,15 +21,15 @@ class MedicinePurchase extends TenantModel
     {
         return [
             'invoice_date' => 'date',
-            'subtotal' => 'decimal:2',
-            'total_discount' => 'decimal:2',
-            'gst_amount' => 'decimal:2',
-            'cgst' => 'decimal:2',
-            'sgst' => 'decimal:2',
-            'round_off' => 'decimal:2',
-            'grand_total' => 'decimal:2',
-            'paid_amount' => 'decimal:2',
-            'outstanding_amount' => 'decimal:2',
+            'subtotal' => 'integer',
+            'total_discount' => 'integer',
+            'gst_amount' => 'integer',
+            'cgst' => 'integer',
+            'sgst' => 'integer',
+            'round_off' => 'integer',
+            'grand_total' => 'integer',
+            'paid_amount' => 'integer',
+            'outstanding_amount' => 'integer',
             'extracted_data' => 'array',
             'extraction_meta' => 'array',
             'totals_mismatch' => 'boolean',
@@ -74,14 +74,14 @@ class MedicinePurchase extends TenantModel
 
     public function refreshPaymentStatus(): void
     {
-        $paid = (float) $this->paid_amount;
-        $total = (float) $this->grand_total;
-        $outstanding = max(0, round($total - $paid, 2));
+        $paid = (int) $this->paid_amount;
+        $total = (int) $this->grand_total;
+        $outstanding = max(0, $total - $paid);
 
         $status = 'unpaid';
         if ($paid <= 0) {
             $status = 'unpaid';
-        } elseif ($outstanding <= 0.009) {
+        } elseif ($outstanding <= 0) {
             $status = 'paid';
             $outstanding = 0;
         } else {

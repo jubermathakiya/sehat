@@ -13,7 +13,7 @@ class PaymentAllocation extends TenantModel
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
+            'amount' => 'integer',
         ];
     }
 

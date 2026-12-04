@@ -6,6 +6,8 @@ use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Expense;
 use App\Models\Tenant\ExpenseCategory;
+use App\Rules\IntegerAmount;
+use App\Support\Amount;
 use App\Support\CodeGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -143,15 +145,19 @@ class ExpenseController extends Controller
      */
     protected function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'expense_date' => ['required', 'date'],
             'expense_category_id' => ['nullable', 'integer', 'exists:tenant.expense_categories,id'],
             'title' => ['required', 'string', 'max:150'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'amount' => ['required', IntegerAmount::required(1)],
             'payment_mode' => ['required', Rule::in(array_keys(Expense::PAYMENT_MODES))],
             'payee_name' => ['nullable', 'string', 'max:150'],
             'reference_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $data['amount'] = Amount::cast($data['amount']);
+
+        return $data;
     }
 }

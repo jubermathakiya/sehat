@@ -16,9 +16,9 @@ class Medicine extends TenantModel
     protected function casts(): array
     {
         return [
-            'price' => 'decimal:2',
-            'mrp' => 'decimal:2',
-            'purchase_rate' => 'decimal:2',
+            'price' => 'integer',
+            'mrp' => 'integer',
+            'purchase_rate' => 'integer',
             'gst_percent' => 'decimal:2',
         ];
     }

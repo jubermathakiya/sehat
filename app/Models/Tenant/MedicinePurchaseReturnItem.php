@@ -14,8 +14,8 @@ class MedicinePurchaseReturnItem extends TenantModel
     protected function casts(): array
     {
         return [
-            'rate' => 'decimal:2',
-            'amount' => 'decimal:2',
+            'rate' => 'integer',
+            'amount' => 'integer',
         ];
     }
 

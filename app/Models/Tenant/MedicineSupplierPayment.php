@@ -17,7 +17,7 @@ class MedicineSupplierPayment extends TenantModel
     {
         return [
             'payment_date' => 'date',
-            'amount' => 'decimal:2',
+            'amount' => 'integer',
         ];
     }
 

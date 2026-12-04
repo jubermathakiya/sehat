@@ -27,7 +27,7 @@ class Expense extends TenantModel
     {
         return [
             'expense_date' => 'date',
-            'amount' => 'decimal:2',
+            'amount' => 'integer',
         ];
     }
 

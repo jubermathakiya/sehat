@@ -4,6 +4,7 @@
 @section('content')
 @php
     $source = old('source_type', $prefill['source_type'] ?? 'patient');
+    $paymentMethod = old('payment_method', $prefill['payment_method'] ?? 'bulk');
 @endphp
 <div class="sehat-card">
     <div class="sehat-list-toolbar mb-3">
@@ -22,44 +23,208 @@
           data-sehat-redirect="{{ route('tenant.payments.index') }}"
           data-loading-text="Saving…">
         @csrf
-        <div class="row g-3">
-            <div class="col-md-4">
+        <style>
+            #paymentForm .payment-field > .form-control,
+            #paymentForm .payment-field > .form-select,
+            #paymentForm .payment-field > .select2-container {
+                width: 100% !important;
+                max-width: 100%;
+            }
+            #paymentForm .payment-field > .form-control,
+            #paymentForm .payment-field > .form-select {
+                min-height: var(--sehat-control-h, 42px);
+            }
+
+            /* Amount input group: ₹ + value on one line */
+            #paymentForm .sehat-amount-group {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                align-items: stretch;
+                width: 100%;
+            }
+            #paymentForm .sehat-amount-group .input-group-text {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex: 0 0 auto;
+                width: auto;
+                min-width: 2.5rem;
+                background: #F4F7FB;
+                border: 1.5px solid var(--sehat-border, #e2e8f0);
+                border-right: 0;
+                border-radius: var(--sehat-radius-sm, 8px) 0 0 var(--sehat-radius-sm, 8px);
+                color: #0B1F3A;
+                font-weight: 700;
+                font-size: 0.95rem;
+                padding: 0 0.75rem;
+            }
+            #paymentForm .sehat-amount-group .form-control,
+            #paymentForm .sehat-amount-group .allocation-amount {
+                flex: 1 1 auto !important;
+                width: 1% !important;
+                min-width: 0 !important;
+                max-width: none !important;
+                border-left: 0;
+                border-radius: 0 var(--sehat-radius-sm, 8px) var(--sehat-radius-sm, 8px) 0;
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+            #paymentForm .sehat-amount-group:focus-within .input-group-text,
+            #paymentForm .sehat-amount-group:focus-within .form-control {
+                border-color: var(--sehat-orange, #F97316);
+                box-shadow: none;
+            }
+            #paymentForm .payment-amount-wrap .form-control {
+                min-height: var(--sehat-control-h, 42px);
+            }
+            #paymentForm #allocationTable .allocation-amount-wrap {
+                min-width: 150px;
+                max-width: 190px;
+                margin-left: auto;
+            }
+            #paymentForm #allocationTable .allocation-amount-wrap .input-group-text {
+                min-width: 2.1rem;
+                font-size: 0.85rem;
+                padding: 0 0.55rem;
+            }
+            #paymentForm #allocationTable .allocation-amount {
+                min-height: 34px;
+                height: 34px;
+                padding-top: 0.25rem;
+                padding-bottom: 0.25rem;
+            }
+            #paymentForm #allocationTable td {
+                overflow: hidden;
+                vertical-align: middle;
+            }
+            #paymentForm #allocationTable .allocation-amount-wrap.is-invalid .input-group-text,
+            #paymentForm #allocationTable .allocation-amount-wrap.is-invalid .form-control,
+            #paymentForm #allocationTable .allocation-amount.is-invalid {
+                border-color: #dc2626;
+            }
+            #paymentForm #allocationTable .invalid-feedback {
+                display: none !important;
+            }
+
+            /* Hide number spinners on amount fields */
+            #paymentForm input[type="number"].amount-input::-webkit-outer-spin-button,
+            #paymentForm input[type="number"].amount-input::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+            #paymentForm input[type="number"].amount-input {
+                -moz-appearance: textfield;
+                appearance: textfield;
+            }
+            #paymentForm .payment-type-box {
+                border: 1px solid var(--sehat-border, #e2e8f0);
+                border-radius: 8px;
+                padding: 0.85rem 1rem;
+                background: #fff;
+                height: 100%;
+            }
+            #paymentForm .allocation-summary {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0.75rem;
+                margin-bottom: 0.85rem;
+                padding: 0.85rem 1rem;
+                border: 1px solid var(--sehat-border, #e2e8f0);
+                border-radius: 8px;
+                background: linear-gradient(180deg, #F8FAFC 0%, #fff 100%);
+            }
+            #paymentForm .allocation-summary-item {
+                min-width: 0;
+            }
+            #paymentForm .allocation-summary-label {
+                display: block;
+                font-size: 0.75rem;
+                letter-spacing: 0.02em;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 0.2rem;
+            }
+            #paymentForm .allocation-summary-value {
+                display: block;
+                font-size: 1.05rem;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                color: #0B1F3A;
+                line-height: 1.2;
+            }
+            #paymentForm .allocation-summary-value.is-warn {
+                color: #b45309;
+            }
+            #paymentForm .allocation-summary-value.is-danger {
+                color: #dc2626;
+            }
+            #paymentForm .allocation-summary-value.is-ok {
+                color: #15803d;
+            }
+            @media (max-width: 767.98px) {
+                #paymentForm .allocation-summary {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+        </style>
+
+        <div class="row g-3 align-items-start" id="paymentFieldsGrid">
+            {{-- Row 1 --}}
+            <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Payment date <span class="text-danger">*</span></label>
-                <input type="text" name="payment_date" class="form-control js-datepicker" value="{{ old('payment_date', now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+                <input type="text" name="payment_date" class="form-control js-datepicker w-100" value="{{ old('payment_date', now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
             </div>
-            <div class="col-md-4">
+            <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Source <span class="text-danger">*</span></label>
-                <select name="source_type" id="paymentSourceType" class="form-select js-select2" data-sehat-required data-placeholder="Select source" data-allow-clear="false">
+                <select name="source_type" id="paymentSourceType" class="form-select js-select2 w-100" data-sehat-required data-placeholder="Select source" data-allow-clear="false">
                     @foreach(\App\Models\Tenant\Payment::SOURCE_TYPES as $value => $label)
                         <option value="{{ $value }}" @selected($source === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4">
+            <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Payment mode <span class="text-danger">*</span></label>
-                <select name="payment_mode" class="form-select js-select2" data-sehat-required data-placeholder="Select mode" data-allow-clear="false">
+                <select name="payment_mode" class="form-select js-select2 w-100" data-sehat-required data-placeholder="Select mode" data-allow-clear="false">
                     @foreach(\App\Models\Tenant\Payment::PAYMENT_MODES as $value => $label)
                         <option value="{{ $value }}" @selected(old('payment_mode', 'cash') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="col-md-6 payment-source-field" data-sources="patient">
-                <label class="form-label">Patient <span class="text-danger">*</span></label>
-                <select name="patient_id" id="paymentPatientId" class="form-select js-select2" data-placeholder="Select patient" data-allow-clear="true">
-                    <option value="">Select patient</option>
-                    @if($prefillPatient)
-                        <option value="{{ $prefillPatient->id }}" selected>
-                            {{ $prefillPatient->name }} — due ₹{{ number_format((float) $prefillPatient->outstanding_balance, 2) }}
-                        </option>
-                    @endif
-                </select>
-                <div class="form-text">Search patients with outstanding balance after choosing source.</div>
+            {{-- Payment type --}}
+            <div class="col-12 payment-source-field payment-field" data-sources="company contractor" id="paymentMethodWrap">
+                <div class="payment-type-box">
+                    <label class="form-label d-block mb-2">Payment type <span class="text-danger">*</span></label>
+                    <div class="d-flex flex-wrap gap-4" role="radiogroup" aria-label="Payment type">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="payment_method"
+                                   id="paymentMethodIndividual"
+                                   value="individual"
+                                   @checked($paymentMethod === 'individual')>
+                            <label class="form-check-label" for="paymentMethodIndividual">Individual patient</label>
+                        </div>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="payment_method"
+                                   id="paymentMethodBulk"
+                                   value="bulk"
+                                   @checked($paymentMethod !== 'individual')>
+                            <label class="form-check-label" for="paymentMethodBulk">Consolidated (bulk)</label>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2 mb-0" id="paymentMethodHelp">
+                        Choose whether one patient is paying, or the company/contractor is settling multiple patients together.
+                    </div>
+                </div>
             </div>
 
-            <div class="col-md-6 payment-source-field" data-sources="company contractor">
-                <label class="form-label">Company <span class="text-danger source-required-company">*</span></label>
-                <select name="company_id" id="paymentCompanyId" class="form-select js-select2" data-placeholder="Select company" data-allow-clear="true">
+            {{-- Row: company / contractor / patient / payer --}}
+            <div class="col-12 col-md-4 payment-field payment-source-field" data-sources="company contractor">
+                <label class="form-label">Company <span class="text-danger">*</span></label>
+                <select name="company_id" id="paymentCompanyId" class="form-select js-select2 w-100" data-placeholder="Select company" data-allow-clear="true">
                     <option value="">Select company</option>
                     @foreach($companies as $company)
                         <option value="{{ $company->id }}" @selected((string) old('company_id', $prefill['company_id'] ?? '') === (string) $company->id)>{{ $company->name }}</option>
@@ -67,9 +232,9 @@
                 </select>
             </div>
 
-            <div class="col-md-6 payment-source-field" data-sources="contractor">
+            <div class="col-12 col-md-4 payment-field payment-source-field" data-sources="contractor">
                 <label class="form-label">Contractor <span class="text-danger">*</span></label>
-                <select name="contractor_id" id="paymentContractorId" class="form-select js-select2" data-placeholder="Select contractor" data-allow-clear="true">
+                <select name="contractor_id" id="paymentContractorId" class="form-select w-100" data-placeholder="Select contractor" data-allow-clear="true">
                     <option value="">Select contractor</option>
                     @foreach($contractors as $contractor)
                         <option value="{{ $contractor->id }}" @selected((string) old('contractor_id', $prefill['contractor_id'] ?? '') === (string) $contractor->id)>
@@ -77,40 +242,76 @@
                         </option>
                     @endforeach
                 </select>
+                <div class="form-text">Loads after company is selected.</div>
             </div>
 
-            <div class="col-md-6 payment-source-field" data-sources="other">
+            <div class="col-12 col-md-4 payment-field" id="patientFieldWrap">
+                <label class="form-label">Patient <span class="text-danger">*</span></label>
+                <select name="patient_id" id="paymentPatientId" class="form-select w-100" data-placeholder="Select patient" data-allow-clear="true">
+                    <option value="">Select patient</option>
+                    @if($prefillPatient)
+                        <option value="{{ $prefillPatient->id }}" selected>
+                            {{ $prefillPatient->name }} — due ₹{{ number_format((int) $prefillPatient->outstanding_balance, 0) }}
+                        </option>
+                    @endif
+                </select>
+                <div class="form-text" id="patientFieldHelp">Search patients with outstanding balance.</div>
+            </div>
+
+            <div class="col-12 col-md-4 payment-field payment-source-field" data-sources="other">
                 <label class="form-label">Payer name <span class="text-danger">*</span></label>
-                <input type="text" name="payer_name" class="form-control" value="{{ old('payer_name') }}" maxlength="150" placeholder="Who paid?">
+                <input type="text" name="payer_name" class="form-control w-100" value="{{ old('payer_name') }}" maxlength="150" placeholder="Who paid?">
             </div>
 
-            <div class="col-md-4">
+            {{-- Same row group: amount + notes (3-col with patient/company fields above) --}}
+            <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Amount <span class="text-danger">*</span></label>
-                <input type="number" step="0.01" min="0.01" name="amount" id="paymentAmount" class="form-control" value="{{ old('amount', $prefillPatient?->outstanding_balance) }}" data-sehat-required>
+                <div class="input-group sehat-amount-group payment-amount-wrap">
+                    <span class="input-group-text">₹</span>
+                    <input type="number" step="1" min="1" name="amount" id="paymentAmount" class="form-control amount-input js-amount" value="{{ old('amount', $prefillPatient?->outstanding_balance !== null ? (int) $prefillPatient->outstanding_balance : '') }}" data-sehat-amount data-sehat-required placeholder="0">
+                </div>
+                <div class="form-text" id="amountFieldHelp">For consolidated payments, this becomes the total of all outstanding patients.</div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Reference</label>
-                <input name="reference_number" class="form-control" value="{{ old('reference_number') }}" maxlength="255">
-            </div>
-            <div class="col-md-4">
+
+            <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Notes</label>
-                <input name="notes" class="form-control" value="{{ old('notes') }}" maxlength="1000">
+                <input name="notes" class="form-control w-100" value="{{ old('notes') }}" maxlength="1000" placeholder="Optional notes">
             </div>
         </div>
 
-        <div class="mt-4 payment-source-field" data-sources="patient company contractor" id="allocationPanel">
+        <div class="mt-4" id="allocationPanel">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h2 class="h5 mb-0">Allocate to patients</h2>
                 <button type="button" class="btn btn-sehat-ghost btn-sm" id="loadOutstandingBtn">Load outstanding</button>
             </div>
-            <p class="small text-muted mb-2">For company / contractor payments, allocate the receipt across patients. Individual patient payments auto-allocate.</p>
+            <p class="small text-muted mb-2" id="allocationHelp">
+                Distribute this consolidated receipt across patients under the selected company/contractor.
+            </p>
+            <div class="allocation-summary" id="allocationSummary" aria-live="polite">
+                <div class="allocation-summary-item">
+                    <span class="allocation-summary-label">Outstanding</span>
+                    <span class="allocation-summary-value" id="summaryOutstanding">₹0</span>
+                </div>
+                <div class="allocation-summary-item">
+                    <span class="allocation-summary-label">You are paying</span>
+                    <span class="allocation-summary-value" id="summaryPaying">₹0</span>
+                </div>
+                <div class="allocation-summary-item">
+                    <span class="allocation-summary-label">Allocated</span>
+                    <span class="allocation-summary-value" id="summaryAllocated">₹0</span>
+                </div>
+                <div class="allocation-summary-item">
+                    <span class="allocation-summary-label">Remaining due</span>
+                    <span class="allocation-summary-value" id="summaryRemainingDue">₹0</span>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table sehat-table mb-0" id="allocationTable">
                     <thead>
                         <tr>
                             <th>Patient</th>
                             <th class="text-end">Outstanding</th>
-                            <th class="text-end" style="width:160px">Allocate</th>
+                            <th class="text-end" style="width:180px">Amount</th>
                         </tr>
                     </thead>
                     <tbody id="allocationBody">
@@ -118,7 +319,6 @@
                     </tbody>
                 </table>
             </div>
-            <div class="mt-2 small">Allocated total: <strong id="allocatedTotal">₹0.00</strong></div>
         </div>
 
         <div class="sehat-form-actions mt-4">
@@ -135,49 +335,325 @@
     const sourceSelect = document.getElementById('paymentSourceType');
     const amountInput = document.getElementById('paymentAmount');
     const body = document.getElementById('allocationBody');
-    const allocatedTotalEl = document.getElementById('allocatedTotal');
+    const summaryOutstandingEl = document.getElementById('summaryOutstanding');
+    const summaryPayingEl = document.getElementById('summaryPaying');
+    const summaryAllocatedEl = document.getElementById('summaryAllocated');
+    const summaryRemainingDueEl = document.getElementById('summaryRemainingDue');
     const loadBtn = document.getElementById('loadOutstandingBtn');
     const patientSelect = document.getElementById('paymentPatientId');
+    const patientWrap = document.getElementById('patientFieldWrap');
+    const patientHelp = document.getElementById('patientFieldHelp');
+    const companySelect = document.getElementById('paymentCompanyId');
+    const contractorSelect = document.getElementById('paymentContractorId');
+    const methodHelp = document.getElementById('paymentMethodHelp');
+    const methodRadios = () => Array.from(document.querySelectorAll('input[name="payment_method"]'));
+    const allocationPanel = document.getElementById('allocationPanel');
+    const allocationHelp = document.getElementById('allocationHelp');
     const outstandingUrl = @json(route('tenant.payments.outstanding-patients'));
-    const patientsSearchUrl = @json(route('tenant.patients.search'));
+    const contractorsUrl = @json(route('tenant.patients.contractors-by-company'));
+    const hasJquery = window.jQuery && jQuery.fn.select2;
 
     function currentSource() {
         return sourceSelect?.value || 'patient';
     }
 
-    function toggleSourceFields() {
+    function selectedMethodValue() {
+        const checked = document.querySelector('input[name="payment_method"]:checked');
+        return checked?.value === 'individual' ? 'individual' : 'bulk';
+    }
+
+    function currentMethod() {
         const source = currentSource();
+        if (source === 'company' || source === 'contractor') {
+            return selectedMethodValue();
+        }
+        return source === 'patient' ? 'individual' : 'bulk';
+    }
+
+    function formatMoney(n) {
+        return '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function destroySelect2(el) {
+        if (!hasJquery || !el) return;
+        const $el = jQuery(el);
+        if ($el.hasClass('select2-hidden-accessible')) {
+            try { $el.select2('destroy'); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function initBasicSelect2(el, placeholder) {
+        if (!hasJquery || !el) return;
+        destroySelect2(el);
+        el.disabled = false;
+        jQuery(el).select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            allowClear: true,
+            placeholder: placeholder || 'Select',
+            dropdownParent: jQuery(document.body),
+        });
+        refreshSelect2Widths();
+    }
+
+    function setPaymentMethod(method) {
+        const value = method === 'individual' ? 'individual' : 'bulk';
+        methodRadios().forEach((radio) => {
+            radio.checked = radio.value === value;
+        });
+        if (methodHelp) {
+            methodHelp.textContent = value === 'individual'
+                ? 'Record a separate payment for one patient under this company/contractor.'
+                : 'Record one consolidated payment from the company/contractor and allocate it across patients.';
+        }
+        syncUi();
+    }
+
+    function refillContractorOptions(rows, keepSelected) {
+        if (!contractorSelect) return;
+        const keep = keepSelected ? String(contractorSelect.value || '') : '';
+        destroySelect2(contractorSelect);
+        contractorSelect.innerHTML = '<option value="">Select contractor</option>';
+        (rows || []).forEach((row) => {
+            const opt = document.createElement('option');
+            opt.value = row.id;
+            opt.textContent = row.name + (row.contractor_code ? ' (' + row.contractor_code + ')' : '');
+            if (keep && String(row.id) === keep) opt.selected = true;
+            contractorSelect.appendChild(opt);
+        });
+        contractorSelect.disabled = false;
+        initBasicSelect2(contractorSelect, 'Select contractor');
+    }
+
+    async function loadContractorsForCompany(companyId, keepSelected) {
+        if (!contractorSelect) return;
+        if (!companyId) {
+            refillContractorOptions([], false);
+            return;
+        }
+        try {
+            const res = await fetch(contractorsUrl + '?company_id=' + encodeURIComponent(companyId), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            });
+            const json = await res.json();
+            refillContractorOptions(json.data || [], keepSelected);
+        } catch (e) {
+            refillContractorOptions([], false);
+        }
+    }
+
+    function syncUi() {
+        const source = currentSource();
+        const method = currentMethod();
+
         document.querySelectorAll('.payment-source-field').forEach((el) => {
             const sources = (el.getAttribute('data-sources') || '').split(/\s+/);
             el.classList.toggle('d-none', !sources.includes(source));
         });
-        if (source === 'patient' && patientSelect?.value) {
-            // keep single-patient allocation synced
+
+        const showPatient = source === 'patient' || ((source === 'company' || source === 'contractor') && method === 'individual');
+        const showAllocation = (source === 'company' || source === 'contractor') && method === 'bulk';
+
+        if (patientWrap) patientWrap.classList.toggle('d-none', !showPatient);
+        if (allocationPanel) allocationPanel.classList.toggle('d-none', !showAllocation);
+
+        if (patientHelp) {
+            if (source === 'company' && method === 'individual') {
+                patientHelp.textContent = 'Patients belonging to this company (direct / without contractor).';
+            } else if (source === 'contractor' && method === 'individual') {
+                patientHelp.textContent = 'Patients belonging to the selected company contractor.';
+            } else {
+                patientHelp.textContent = 'Search patients with outstanding balance.';
+            }
         }
+
+        if (allocationHelp) {
+            allocationHelp.textContent = 'Allocate this consolidated receipt across patients. Amount is set to the total outstanding.';
+        }
+
+        const amountHelp = document.getElementById('amountFieldHelp');
+        if (amountHelp) {
+            amountHelp.classList.toggle('d-none', !showAllocation);
+        }
+
+        if (patientSelect) {
+            patientSelect.disabled = !showPatient;
+            if (hasJquery) jQuery(patientSelect).prop('disabled', !showPatient);
+        }
+        if (companySelect) {
+            const on = source === 'company' || source === 'contractor';
+            companySelect.disabled = !on;
+            if (hasJquery) jQuery(companySelect).prop('disabled', !on);
+        }
+        if (contractorSelect) {
+            const on = source === 'contractor';
+            contractorSelect.disabled = !on;
+            if (hasJquery) jQuery(contractorSelect).prop('disabled', !on);
+        }
+
+        if (showPatient) {
+            initPatientSelect();
+        }
+
+        refreshSelect2Widths();
     }
 
-    function formatMoney(n) {
-        return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function refreshSelect2Widths() {
+        if (!hasJquery) return;
+        window.setTimeout(function () {
+            jQuery('#paymentForm select').each(function () {
+                const $el = jQuery(this);
+                if (!$el.hasClass('select2-hidden-accessible')) return;
+                $el.next('.select2-container').css('width', '100%');
+            });
+        }, 0);
+    }
+
+    function asInt(n) {
+        return Math.max(0, Math.round(Number(n) || 0));
+    }
+
+    function paymentAmountValue() {
+        return asInt(amountInput?.value || '0');
+    }
+
+    function allocationInputs() {
+        return Array.from(body.querySelectorAll('.allocation-amount'));
+    }
+
+    function allocationSum() {
+        return allocationInputs().reduce((sum, input) => sum + asInt(input.value || '0'), 0);
+    }
+
+    function rowDue(input) {
+        return Math.max(0, asInt(input.getAttribute('max') || '0'));
+    }
+
+    function outstandingTotal() {
+        return allocationInputs().reduce((sum, input) => sum + rowDue(input), 0);
+    }
+
+    function setSummaryValue(el, value, tone) {
+        if (!el) return;
+        el.textContent = formatMoney(value);
+        el.classList.remove('is-warn', 'is-danger', 'is-ok');
+        if (tone) el.classList.add(tone);
     }
 
     function recalcAllocated() {
-        let total = 0;
-        body.querySelectorAll('input[name$="[amount]"]').forEach((input) => {
-            total += parseFloat(input.value || '0') || 0;
-        });
-        allocatedTotalEl.textContent = formatMoney(total);
+        const outstanding = outstandingTotal();
+        const pay = paymentAmountValue();
+        const allocated = allocationSum();
+        const remainingDue = Math.max(0, outstanding - allocated);
+        const unallocatedPay = Math.max(0, pay - allocated);
+
+        setSummaryValue(summaryOutstandingEl, outstanding);
+        setSummaryValue(summaryPayingEl, pay);
+        setSummaryValue(
+            summaryAllocatedEl,
+            allocated,
+            allocated > pay ? 'is-danger' : (allocated === pay && pay > 0 ? 'is-ok' : (unallocatedPay > 0 ? 'is-warn' : null))
+        );
+        setSummaryValue(
+            summaryRemainingDueEl,
+            remainingDue,
+            remainingDue > 0 ? 'is-warn' : (outstanding > 0 ? 'is-ok' : null)
+        );
     }
 
-    function renderRows(rows) {
-        if (!rows.length) {
-            body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">No outstanding patients found.</td></tr>';
+    /**
+     * Sequential recovery: fully cover each patient in order up to their
+     * outstanding, then apply any leftover as a partial on the next patient.
+     * Never splits the payment equally across rows.
+     */
+    function redistributeAllocationsToAmount(targetAmount) {
+        const inputs = allocationInputs();
+        if (!inputs.length) return;
+
+        let remaining = Math.max(0, asInt(targetAmount));
+
+        inputs.forEach((input) => {
+            const due = rowDue(input);
+            if (remaining <= 0 || due <= 0) {
+                input.value = '';
+                return;
+            }
+
+            const allocated = Math.min(due, remaining);
+            input.value = allocated > 0 ? String(allocated) : '';
+            remaining -= allocated;
+        });
+
+        recalcAllocated();
+    }
+
+    function clampAllocationInput(input, showToast) {
+        const due = rowDue(input);
+        let val = asInt(input.value || '0');
+        if (val < 0) val = 0;
+        if (val > due) val = due;
+
+        const pay = paymentAmountValue();
+        const others = allocationInputs()
+            .filter((el) => el !== input)
+            .reduce((sum, el) => sum + asInt(el.value || '0'), 0);
+        const maxAllowed = Math.max(0, pay - others);
+
+        if (val > maxAllowed) {
+            val = maxAllowed;
+            if (showToast && window.SehatUI && typeof SehatUI.toast === 'function') {
+                SehatUI.toast('error', 'Allocated amount cannot exceed the payment amount.');
+            }
+        }
+
+        input.value = val > 0 ? String(val) : '';
+        recalcAllocated();
+    }
+
+    function onPaymentAmountChanged() {
+        const isBulkOrg = currentMethod() === 'bulk'
+            && (currentSource() === 'company' || currentSource() === 'contractor');
+        if (!isBulkOrg) {
             recalcAllocated();
             return;
         }
 
+        // Always rebuild sequential allocations from the current payment amount
+        // (covers typing 2 → 20 → 200 → 2000 without leaving a stuck partial split).
+        redistributeAllocationsToAmount(paymentAmountValue());
+    }
+
+    function bindAllocationInputs() {
+        allocationInputs().forEach((input) => {
+            input.addEventListener('input', function () {
+                clampAllocationInput(this, false);
+            });
+            input.addEventListener('change', function () {
+                clampAllocationInput(this, true);
+            });
+        });
+    }
+
+    function renderRows(rows, totalOutstanding) {
+        if (!rows.length) {
+            body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">No outstanding patients found.</td></tr>';
+            if (currentMethod() === 'bulk' && (currentSource() === 'company' || currentSource() === 'contractor')) {
+                amountInput.value = '';
+            }
+            recalcAllocated();
+            return;
+        }
+
+        const source = currentSource();
+        const method = currentMethod();
+        const isBulkOrg = method === 'bulk' && (source === 'company' || source === 'contractor');
+        const autoPrefill = method === 'individual' || isBulkOrg;
+
+        let rowsTotal = 0;
         body.innerHTML = rows.map((row, index) => {
-            const due = Number(row.outstanding_balance || 0);
-            const prefill = currentSource() === 'patient' ? due : 0;
+            const due = asInt(row.outstanding_balance || 0);
+            rowsTotal += due;
+            const prefill = autoPrefill ? due : 0;
             return `
                 <tr>
                     <td>
@@ -187,91 +663,201 @@
                     </td>
                     <td class="text-end">${formatMoney(due)}</td>
                     <td class="text-end">
-                        <input type="number" step="0.01" min="0" max="${due}" name="allocations[${index}][amount]" class="form-control form-control-sm text-end allocation-amount" value="${prefill || ''}">
+                        <div class="input-group input-group-sm sehat-amount-group allocation-amount-wrap">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="1" min="0" max="${due}" name="allocations[${index}][amount]" class="form-control form-control-sm allocation-amount amount-input js-amount" data-sehat-amount data-sehat-no-inline-error value="${prefill ? prefill : ''}" placeholder="0">
+                        </div>
                     </td>
                 </tr>
             `;
         }).join('');
 
-        body.querySelectorAll('.allocation-amount').forEach((input) => {
-            input.addEventListener('input', recalcAllocated);
-        });
+        bindAllocationInputs();
+        if (window.SehatUI && typeof SehatUI.bindAmountFields === 'function') {
+            SehatUI.bindAmountFields(body);
+        }
         recalcAllocated();
 
-        if (currentSource() === 'patient' && rows[0] && (!amountInput.value || Number(amountInput.value) === 0)) {
-            amountInput.value = Number(rows[0].outstanding_balance || 0).toFixed(2);
+        if (isBulkOrg) {
+            const total = asInt(totalOutstanding != null ? totalOutstanding : rowsTotal);
+            amountInput.value = String(total);
+            redistributeAllocationsToAmount(total);
+        } else if (method === 'individual' && rows[0]) {
+            amountInput.value = String(asInt(rows[0].outstanding_balance || 0));
         }
+    }
+
+    function outstandingParams(extra = {}) {
+        const source = currentSource();
+        const method = currentMethod();
+        const params = new URLSearchParams({
+            source_type: source === 'patient' ? 'patient' : source,
+            payment_method: method,
+            ...extra,
+        });
+
+        if (patientSelect?.value) params.set('patient_id', patientSelect.value);
+        if (companySelect?.value) params.set('company_id', companySelect.value);
+        if (contractorSelect?.value) params.set('contractor_id', contractorSelect.value);
+
+        return params;
     }
 
     async function loadOutstanding() {
         const source = currentSource();
-        const params = new URLSearchParams({ source_type: source });
-        if (source === 'patient' && patientSelect?.value) params.set('patient_id', patientSelect.value);
-        if (source === 'company') params.set('company_id', document.getElementById('paymentCompanyId')?.value || '');
-        if (source === 'contractor') params.set('contractor_id', document.getElementById('paymentContractorId')?.value || '');
+        const method = currentMethod();
+        if ((source === 'company' || source === 'contractor') && method === 'bulk') {
+            if (source === 'company' && !companySelect?.value) {
+                body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Select a company first.</td></tr>';
+                return;
+            }
+            if (source === 'contractor' && !contractorSelect?.value) {
+                body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Select a contractor first.</td></tr>';
+                return;
+            }
+        }
 
         body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Loading…</td></tr>';
         try {
-            const res = await fetch(outstandingUrl + '?' + params.toString(), {
+            const res = await fetch(outstandingUrl + '?' + outstandingParams().toString(), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
             });
             const json = await res.json();
-            renderRows(json.data || []);
+            renderRows(json.data || [], json.total_outstanding);
         } catch (e) {
             body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Could not load patients.</td></tr>';
         }
     }
 
-    // Lightweight patient search for individual payments: outstanding patients via same endpoint with q.
     async function searchPatients(term) {
-        const params = new URLSearchParams({ source_type: 'patient', q: term || '' });
+        const source = currentSource();
+        const method = currentMethod();
+        // For company/contractor individual mode, filter by company/contractor.
+        // For top-level individual patient source, search all outstanding patients.
+        const params = outstandingParams({ q: term || '' });
+        if (source === 'patient') {
+            params.set('source_type', 'patient');
+            params.delete('company_id');
+            params.delete('contractor_id');
+            params.delete('patient_id');
+        } else if (method === 'individual') {
+            // Keep company/contractor filters; do not lock to a single patient_id while searching
+            params.delete('patient_id');
+        }
+
         const res = await fetch(outstandingUrl + '?' + params.toString(), {
             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         });
+        if (!res.ok) throw new Error('Patient search failed');
         const json = await res.json();
         return (json.data || []).map((p) => ({
             id: p.id,
-            text: `${p.name} — due ₹${Number(p.outstanding_balance || 0).toFixed(2)}`,
+            text: `${p.name} — due ₹${Math.round(Number(p.outstanding_balance || 0))}`,
             outstanding: p.outstanding_balance,
         }));
     }
 
-    if (window.jQuery && jQuery.fn.select2 && patientSelect) {
-        const $patient = jQuery(patientSelect);
-        $patient.select2({
+    function initPatientSelect() {
+        if (!hasJquery || !patientSelect) return;
+        destroySelect2(patientSelect);
+        patientSelect.disabled = false;
+        jQuery(patientSelect).select2({
+            theme: 'bootstrap-5',
             width: '100%',
             allowClear: true,
             placeholder: 'Select patient',
+            dropdownParent: jQuery(document.body),
+            minimumInputLength: 0,
             ajax: {
                 delay: 250,
                 transport: function (params, success, failure) {
-                    searchPatients(params.data.q).then(success).catch(failure);
+                    searchPatients(params.data?.q || '').then(success).catch(failure);
                 },
                 processResults: function (data) {
-                    return { results: data };
-                }
+                    return { results: Array.isArray(data) ? data : [] };
+                },
+            },
+        });
+        jQuery(patientSelect).off('change.paymentPatient').on('change.paymentPatient', function () {
+            if (!this.value) return;
+            if (currentMethod() === 'individual') {
+                // Prefill amount from selected option text/outstanding via a quick load
+                loadOutstanding();
             }
         });
-        $patient.on('change', function () {
-            if (currentSource() === 'patient') loadOutstanding();
+        refreshSelect2Widths();
+    }
+
+    function resetAllocationPlaceholder() {
+        body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Load outstanding patients to allocate.</td></tr>';
+        recalcAllocated();
+    }
+
+    methodRadios().forEach((radio) => {
+        radio.addEventListener('change', function () {
+            if (!this.checked) return;
+            setPaymentMethod(this.value);
+            resetAllocationPlaceholder();
+            if (patientSelect && hasJquery) {
+                jQuery(patientSelect).val(null).trigger('change');
+            }
+        });
+    });
+
+    if (hasJquery && companySelect) {
+        jQuery(companySelect).on('change.paymentCompany', function () {
+            const companyId = this.value || '';
+            if (currentSource() === 'contractor') {
+                loadContractorsForCompany(companyId, false).then(() => {
+                    resetAllocationPlaceholder();
+                    if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
+                });
+            } else if (currentSource() === 'company') {
+                resetAllocationPlaceholder();
+                if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
+                if (currentMethod() === 'bulk' && companyId) loadOutstanding();
+            }
         });
     }
 
-    sourceSelect?.addEventListener('change', () => {
-        toggleSourceFields();
-        body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Load outstanding patients to allocate.</td></tr>';
-        recalcAllocated();
-    });
-    loadBtn?.addEventListener('click', loadOutstanding);
-    document.getElementById('paymentCompanyId')?.addEventListener('change', () => {
-        if (currentSource() === 'company') loadOutstanding();
-    });
-    document.getElementById('paymentContractorId')?.addEventListener('change', () => {
-        if (currentSource() === 'contractor') loadOutstanding();
-    });
+    if (hasJquery && contractorSelect) {
+        initBasicSelect2(contractorSelect, 'Select contractor');
+        jQuery(contractorSelect).on('change.paymentContractor', function () {
+            resetAllocationPlaceholder();
+            if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
+            if (currentMethod() === 'bulk' && this.value) loadOutstanding();
+        });
+    }
 
-    toggleSourceFields();
-    if (currentSource() === 'patient' && patientSelect?.value) {
+    if (hasJquery && sourceSelect) {
+        jQuery(sourceSelect).on('change.paymentSource', function () {
+            if (currentSource() === 'company' || currentSource() === 'contractor') {
+                setPaymentMethod(selectedMethodValue());
+            } else {
+                syncUi();
+            }
+            resetAllocationPlaceholder();
+            if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
+            if (currentSource() === 'contractor' && companySelect?.value) {
+                loadContractorsForCompany(companySelect.value, true);
+            }
+        });
+    }
+
+    loadBtn?.addEventListener('click', loadOutstanding);
+
+    amountInput?.addEventListener('input', onPaymentAmountChanged);
+    amountInput?.addEventListener('change', onPaymentAmountChanged);
+
+    // Boot
+    setPaymentMethod(selectedMethodValue());
+    if (companySelect?.value) {
+        loadContractorsForCompany(companySelect.value, true);
+    } else {
+        refillContractorOptions([], false);
+    }
+
+    if (currentMethod() === 'individual' && patientSelect?.value) {
         loadOutstanding();
     }
 })();

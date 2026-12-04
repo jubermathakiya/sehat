@@ -7,6 +7,7 @@ use App\Models\Tenant\MedicinePurchaseReturn;
 use App\Models\Tenant\MedicineSupplier;
 use App\Models\Tenant\MedicineSupplierLedger;
 use App\Models\Tenant\MedicineSupplierPayment;
+use App\Support\Amount;
 use Illuminate\Support\Facades\DB;
 
 class SupplierAccountService
@@ -79,11 +80,11 @@ class SupplierAccountService
 
         DB::connection('tenant')->transaction(function () use ($purchase, $supplier, $userId) {
             $supplier = MedicineSupplier::query()->lockForUpdate()->findOrFail($supplier->id);
-            $amount = (float) $purchase->grand_total;
-            $balance = (float) $supplier->outstanding_balance + $amount;
+            $amount = Amount::cast($purchase->grand_total);
+            $balance = Amount::cast($supplier->outstanding_balance) + $amount;
 
             $supplier->forceFill([
-                'total_purchases' => (float) $supplier->total_purchases + $amount,
+                'total_purchases' => Amount::cast($supplier->total_purchases) + $amount,
                 'outstanding_balance' => $balance,
             ])->save();
 
@@ -106,7 +107,7 @@ class SupplierAccountService
     {
         return DB::connection('tenant')->transaction(function () use ($data, $userId) {
             $supplier = MedicineSupplier::query()->lockForUpdate()->findOrFail($data['supplier_id']);
-            $amount = round((float) $data['amount'], 2);
+            $amount = Amount::cast($data['amount'] ?? 0);
 
             $payment = MedicineSupplierPayment::create([
                 'supplier_id' => $supplier->id,
@@ -119,16 +120,16 @@ class SupplierAccountService
                 'created_by' => $userId,
             ]);
 
-            $balance = max(0, (float) $supplier->outstanding_balance - $amount);
+            $balance = max(0, Amount::cast($supplier->outstanding_balance) - $amount);
             $supplier->forceFill([
-                'total_payments' => (float) $supplier->total_payments + $amount,
+                'total_payments' => Amount::cast($supplier->total_payments) + $amount,
                 'outstanding_balance' => $balance,
             ])->save();
 
             if (! empty($data['medicine_purchase_id'])) {
                 $purchase = MedicinePurchase::query()->lockForUpdate()->findOrFail($data['medicine_purchase_id']);
                 $purchase->forceFill([
-                    'paid_amount' => (float) $purchase->paid_amount + $amount,
+                    'paid_amount' => Amount::cast($purchase->paid_amount) + $amount,
                 ])->save();
                 $purchase->refreshPaymentStatus();
             }
@@ -159,11 +160,11 @@ class SupplierAccountService
 
         DB::connection('tenant')->transaction(function () use ($return, $supplier, $userId) {
             $supplier = MedicineSupplier::query()->lockForUpdate()->findOrFail($supplier->id);
-            $amount = (float) $return->total_amount;
-            $balance = max(0, (float) $supplier->outstanding_balance - $amount);
+            $amount = Amount::cast($return->total_amount);
+            $balance = max(0, Amount::cast($supplier->outstanding_balance) - $amount);
 
             $supplier->forceFill([
-                'total_purchases' => max(0, (float) $supplier->total_purchases - $amount),
+                'total_purchases' => max(0, Amount::cast($supplier->total_purchases) - $amount),
                 'outstanding_balance' => $balance,
             ])->save();
 
@@ -182,12 +183,13 @@ class SupplierAccountService
         });
     }
 
-    public function setOpeningBalance(MedicineSupplier $supplier, float $amount, ?int $userId = null): void
+    public function setOpeningBalance(MedicineSupplier $supplier, int|float $amount, ?int $userId = null): void
     {
         DB::connection('tenant')->transaction(function () use ($supplier, $amount, $userId) {
             $supplier = MedicineSupplier::query()->lockForUpdate()->findOrFail($supplier->id);
-            $diff = $amount - (float) $supplier->opening_balance;
-            $newOutstanding = (float) $supplier->outstanding_balance + $diff;
+            $amount = Amount::cast($amount);
+            $diff = $amount - Amount::cast($supplier->opening_balance);
+            $newOutstanding = Amount::cast($supplier->outstanding_balance) + $diff;
 
             $supplier->forceFill([
                 'opening_balance' => $amount,

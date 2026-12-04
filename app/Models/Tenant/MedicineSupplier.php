@@ -15,10 +15,10 @@ class MedicineSupplier extends TenantModel
     protected function casts(): array
     {
         return [
-            'opening_balance' => 'decimal:2',
-            'total_purchases' => 'decimal:2',
-            'total_payments' => 'decimal:2',
-            'outstanding_balance' => 'decimal:2',
+            'opening_balance' => 'integer',
+            'total_purchases' => 'integer',
+            'total_payments' => 'integer',
+            'outstanding_balance' => 'integer',
         ];
     }
 

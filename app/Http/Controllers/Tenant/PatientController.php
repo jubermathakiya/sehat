@@ -8,6 +8,7 @@ use App\Models\Tenant\Company;
 use App\Models\Tenant\Contractor;
 use App\Models\Tenant\MedicalHistory;
 use App\Models\Tenant\Patient;
+use App\Rules\IntegerAmount;
 use App\Services\Tenant\Finance\PatientAccountService;
 use App\Services\Tenant\Finance\PaymentService;
 use App\Support\CodeGenerator;
@@ -503,7 +504,7 @@ class PatientController extends Controller
                 'nullable',
                 Rule::in(array_keys(Patient::RELATIONS)),
             ],
-            'charges' => ['required', 'integer', 'min:0', 'max:99999'],
+            'charges' => ['required', IntegerAmount::required(0, 99999)],
             'payment_status' => ['required', Rule::in(array_keys(Patient::PAYMENT_STATUSES))],
             'payment_type' => [
                 'required_if:payment_status,paid',

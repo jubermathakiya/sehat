@@ -6,6 +6,7 @@ use App\Models\Tenant\Patient;
 use App\Models\Tenant\PatientLedger;
 use App\Models\Tenant\Payment;
 use App\Models\Tenant\PaymentAllocation;
+use App\Support\Amount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,23 +20,23 @@ class PatientAccountService
     {
         DB::connection('tenant')->transaction(function () use ($patient, $userId, $entryDate) {
             $patient = Patient::query()->lockForUpdate()->findOrFail($patient->id);
-            $targetCharges = round((float) ($patient->charges ?? 0), 2);
-            $currentCharges = round((float) $patient->total_paid + (float) $patient->outstanding_balance, 2);
-            $diff = round($targetCharges - $currentCharges, 2);
+            $targetCharges = Amount::cast($patient->charges ?? 0);
+            $currentCharges = Amount::cast($patient->total_paid) + Amount::cast($patient->outstanding_balance);
+            $diff = $targetCharges - $currentCharges;
 
-            if (abs($diff) < 0.01) {
+            if ($diff === 0) {
                 $this->refreshPaymentStatus($patient);
 
                 return;
             }
 
-            $balance = round((float) $patient->outstanding_balance + $diff, 2);
+            $balance = Amount::cast($patient->outstanding_balance) + $diff;
             if ($balance < 0) {
                 // Charge reduced below already-paid amount → leave overpayment as credit (negative outstanding not used).
                 // Cap outstanding at 0 and treat excess as already paid.
                 $overpay = abs($balance);
                 $patient->forceFill([
-                    'total_paid' => max(0, round((float) $patient->total_paid - $overpay, 2)),
+                    'total_paid' => max(0, Amount::cast($patient->total_paid) - $overpay),
                     'outstanding_balance' => 0,
                 ])->save();
                 $balance = 0;
@@ -69,7 +70,7 @@ class PatientAccountService
     {
         DB::connection('tenant')->transaction(function () use ($allocation, $payment, $userId) {
             $patient = Patient::query()->lockForUpdate()->findOrFail($allocation->patient_id);
-            $amount = round((float) $allocation->amount, 2);
+            $amount = Amount::cast($allocation->amount);
 
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
@@ -77,10 +78,10 @@ class PatientAccountService
                 ]);
             }
 
-            $balance = max(0, round((float) $patient->outstanding_balance - $amount, 2));
+            $balance = max(0, (int) $patient->outstanding_balance - $amount);
 
             $patient->forceFill([
-                'total_paid' => round((float) $patient->total_paid + $amount, 2),
+                'total_paid' => (int) $patient->total_paid + $amount,
                 'outstanding_balance' => $balance,
             ])->save();
 
@@ -110,12 +111,12 @@ class PatientAccountService
     {
         return DB::connection('tenant')->transaction(function () use ($patient, $data, $userId) {
             $patient = Patient::query()->lockForUpdate()->findOrFail($patient->id);
-            $amount = round((float) $data['amount'], 2);
+            $amount = Amount::cast($data['amount'] ?? 0);
             $type = $data['entry_type'];
 
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Amount must be greater than zero.',
+                    'amount' => 'Amount must be a whole number greater than zero.',
                 ]);
             }
 
@@ -130,15 +131,15 @@ class PatientAccountService
             }
 
             if ($isDebit) {
-                $balance = round((float) $patient->outstanding_balance + $amount, 2);
+                $balance = (int) $patient->outstanding_balance + $amount;
                 $patient->forceFill([
-                    'charges' => round((float) ($patient->charges ?? 0) + $amount, 2),
+                    'charges' => (int) ($patient->charges ?? 0) + $amount,
                     'outstanding_balance' => $balance,
                 ])->save();
                 $debit = $amount;
                 $credit = 0;
             } else {
-                $balance = max(0, round((float) $patient->outstanding_balance - $amount, 2));
+                $balance = max(0, (int) $patient->outstanding_balance - $amount);
                 $patient->forceFill([
                     'outstanding_balance' => $balance,
                 ])->save();
@@ -167,8 +168,8 @@ class PatientAccountService
 
     public function refreshPaymentStatus(Patient $patient): void
     {
-        $charges = round((float) ($patient->charges ?? 0), 2);
-        $outstanding = round((float) $patient->outstanding_balance, 2);
+        $charges = Amount::cast($patient->charges ?? 0);
+        $outstanding = Amount::cast($patient->outstanding_balance);
 
         if ($charges <= 0 && $outstanding <= 0) {
             // Keep existing status for zero-charge patients.

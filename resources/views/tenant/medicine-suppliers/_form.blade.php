@@ -50,7 +50,7 @@
     @if($isCreate)
     <div class="col-md-6">
         <label class="form-label">Opening balance</label>
-        <input type="number" step="0.01" name="opening_balance" class="form-control @error('opening_balance') is-invalid @enderror" value="{{ old('opening_balance', 0) }}">
+        <input type="number" step="1" name="opening_balance" class="form-control js-amount @error('opening_balance') is-invalid @enderror" data-sehat-amount value="{{ old('opening_balance', 0) }}" min="0" placeholder="0">
         @error('opening_balance')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
         <div class="form-text">Positive = you owe supplier</div>
     </div>

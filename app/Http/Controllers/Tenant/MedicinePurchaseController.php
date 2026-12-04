@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant\Medicine;
 use App\Models\Tenant\MedicinePurchase;
 use App\Models\Tenant\MedicineSupplier;
+use App\Rules\IntegerAmount;
 use App\Services\Tenant\Medicine\BillExtractionService;
 use App\Services\Tenant\Medicine\PurchaseConfirmationService;
 use App\Services\Tenant\Medicine\SupplierAccountService;
@@ -303,13 +304,13 @@ class MedicinePurchaseController extends Controller
             'invoice.invoice_date' => ['nullable', 'date'],
             'invoice.invoice_type' => ['nullable', 'string', 'max:50'],
             'invoice.customer_name' => ['nullable', 'string', 'max:255'],
-            'invoice.subtotal' => ['nullable', 'numeric', 'min:0'],
-            'invoice.total_discount' => ['nullable', 'numeric', 'min:0'],
-            'invoice.gst_amount' => ['nullable', 'numeric', 'min:0'],
-            'invoice.cgst' => ['nullable', 'numeric', 'min:0'],
-            'invoice.sgst' => ['nullable', 'numeric', 'min:0'],
-            'invoice.round_off' => ['nullable', 'numeric'],
-            'invoice.grand_total' => ['nullable', 'numeric', 'min:0'],
+            'invoice.subtotal' => ['nullable', IntegerAmount::optional(0)],
+            'invoice.total_discount' => ['nullable', IntegerAmount::optional(0)],
+            'invoice.gst_amount' => ['nullable', IntegerAmount::optional(0)],
+            'invoice.cgst' => ['nullable', IntegerAmount::optional(0)],
+            'invoice.sgst' => ['nullable', IntegerAmount::optional(0)],
+            'invoice.round_off' => ['nullable', IntegerAmount::optionalSigned()],
+            'invoice.grand_total' => ['nullable', IntegerAmount::optional(0)],
             'invoice.payment_terms' => ['nullable', 'string', 'max:255'],
             'items' => ['nullable', 'array'],
             'items.*.medicine_id' => ['nullable', 'exists:tenant.medicines,id'],
@@ -318,15 +319,15 @@ class MedicinePurchaseController extends Controller
             'items.*.hsn_code' => ['nullable', 'string', 'max:32'],
             'items.*.pack_size' => ['nullable', 'string', 'max:64'],
             'items.*.manufacturer' => ['nullable', 'string', 'max:255'],
-            'items.*.mrp' => ['nullable', 'numeric', 'min:0'],
+            'items.*.mrp' => ['nullable', IntegerAmount::optional(0)],
             'items.*.batch_number' => ['nullable', 'string', 'max:64'],
             'items.*.expiry_date' => ['nullable', 'date'],
             'items.*.quantity' => ['nullable', 'integer', 'min:0'],
             'items.*.free_quantity' => ['nullable', 'integer', 'min:0'],
-            'items.*.purchase_rate' => ['nullable', 'numeric', 'min:0'],
+            'items.*.purchase_rate' => ['nullable', IntegerAmount::optional(0)],
             'items.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.gst_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'items.*.line_amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.line_amount' => ['nullable', IntegerAmount::optional(0)],
             'items.*.create_medicine' => ['nullable', 'boolean'],
             'items.*.match_confidence' => ['nullable', 'integer', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string'],

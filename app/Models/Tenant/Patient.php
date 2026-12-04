@@ -42,9 +42,9 @@ class Patient extends TenantModel
         return [
             'date_of_birth' => 'date',
             'registration_date' => 'date',
-            'charges' => 'decimal:2',
-            'total_paid' => 'decimal:2',
-            'outstanding_balance' => 'decimal:2',
+            'charges' => 'integer',
+            'total_paid' => 'integer',
+            'outstanding_balance' => 'integer',
         ];
     }
 

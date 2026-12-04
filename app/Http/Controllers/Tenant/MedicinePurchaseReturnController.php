@@ -10,8 +10,10 @@ use App\Models\Tenant\MedicinePurchaseReturn;
 use App\Models\Tenant\MedicinePurchaseReturnItem;
 use App\Models\Tenant\MedicineStockTransaction;
 use App\Models\Tenant\MedicineSupplier;
+use App\Rules\IntegerAmount;
 use App\Services\Tenant\Medicine\StockLedgerService;
 use App\Services\Tenant\Medicine\SupplierAccountService;
+use App\Support\Amount;
 use App\Support\FinancialYear;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -117,17 +119,17 @@ class MedicinePurchaseReturnController extends Controller
             'items.*.medicine_id' => ['required', 'exists:tenant.medicines,id'],
             'items.*.medicine_batch_id' => ['nullable', 'exists:tenant.medicine_batches,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'items.*.rate' => ['required', 'numeric', 'min:0'],
+            'items.*.rate' => ['required', IntegerAmount::required(0)],
         ]);
 
         $return = DB::connection('tenant')->transaction(function () use ($data) {
-            $total = 0.0;
+            $total = 0;
             $prepared = [];
 
             foreach ($data['items'] as $row) {
                 $qty = (int) $row['quantity'];
-                $rate = (float) $row['rate'];
-                $amount = round($qty * $rate, 2);
+                $rate = Amount::cast($row['rate']);
+                $amount = $qty * $rate;
                 $total += $amount;
 
                 $batch = null;

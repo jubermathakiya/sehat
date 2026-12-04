@@ -142,11 +142,11 @@
   }
 
   function calcRow(tr) {
-    const qty = parseFloat(tr.querySelector('[data-field=quantity]')?.value || 0) || 0;
-    const rate = parseFloat(tr.querySelector('[data-field=rate]')?.value || 0) || 0;
-    const amount = Math.round(qty * rate * 100) / 100;
+    const qty = Math.round(Number(tr.querySelector('[data-field=quantity]')?.value || 0) || 0);
+    const rate = Math.round(Number(tr.querySelector('[data-field=rate]')?.value || 0) || 0);
+    const amount = qty * rate;
     const out = tr.querySelector('[data-field=amount]');
-    if (out) out.textContent = '₹' + amount.toFixed(2);
+    if (out) out.textContent = '₹' + amount.toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
   function addRow() {
@@ -162,8 +162,8 @@
       </td>
       <td class="avail-cell text-muted">—</td>
       <td><input type="number" min="1" name="items[${i}][quantity]" class="form-control" data-field="quantity" value="1" data-sehat-required></td>
-      <td><input type="number" step="0.01" min="0" name="items[${i}][rate]" class="form-control" data-field="rate" value="0" data-sehat-required></td>
-      <td data-field="amount">₹0.00</td>
+      <td><input type="number" step="1" min="0" name="items[${i}][rate]" class="form-control js-amount" data-sehat-amount data-field="rate" value="0" data-sehat-required placeholder="0"></td>
+      <td data-field="amount">₹0</td>
       <td><button type="button" class="btn btn-sehat-icon btn-sehat-icon-danger remove-row" title="Remove"><i class="bi bi-trash"></i></button></td>
     `;
     body.appendChild(tr);
@@ -176,9 +176,15 @@
         tr.querySelector('.medicine-id').value = opt?.dataset?.medicineId || '';
         tr.querySelector('.avail-cell').textContent = opt?.dataset?.avail || '—';
         const rate = opt?.dataset?.rate;
-        if (rate != null && rate !== '') tr.querySelector('[data-field=rate]').value = rate;
+        if (rate != null && rate !== '') {
+          tr.querySelector('[data-field=rate]').value = String(Math.round(Number(rate) || 0));
+        }
         calcRow(tr);
       });
+    }
+
+    if (window.SehatUI && typeof SehatUI.bindAmountFields === 'function') {
+      SehatUI.bindAmountFields(tr);
     }
 
     tr.querySelectorAll('[data-field=quantity], [data-field=rate]').forEach(el => el.addEventListener('input', () => calcRow(tr)));

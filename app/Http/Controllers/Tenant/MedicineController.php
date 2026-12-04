@@ -6,6 +6,8 @@ use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Medicine;
 use App\Models\Tenant\MedicineCategory;
+use App\Rules\IntegerAmount;
+use App\Support\Amount;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -94,7 +96,7 @@ class MedicineController extends Controller
 
     protected function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'medicine_category_id' => ['nullable', 'exists:tenant.medicine_categories,id'],
             'category_name' => ['nullable', 'string', 'max:255'],
@@ -106,10 +108,18 @@ class MedicineController extends Controller
             'gst_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'stock' => ['nullable', 'integer', 'min:0'],
             'reorder_level' => ['nullable', 'integer', 'min:0'],
-            'price' => ['nullable', 'numeric', 'min:0'],
-            'mrp' => ['nullable', 'numeric', 'min:0'],
-            'purchase_rate' => ['nullable', 'numeric', 'min:0'],
+            'price' => ['nullable', IntegerAmount::optional(0)],
+            'mrp' => ['nullable', IntegerAmount::optional(0)],
+            'purchase_rate' => ['nullable', IntegerAmount::optional(0)],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
+
+        foreach (['price', 'mrp', 'purchase_rate'] as $key) {
+            if (array_key_exists($key, $data) && $data[$key] !== null && $data[$key] !== '') {
+                $data[$key] = Amount::cast($data[$key]);
+            }
+        }
+
+        return $data;
     }
 }

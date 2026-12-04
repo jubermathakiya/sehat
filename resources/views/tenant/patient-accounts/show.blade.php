@@ -54,7 +54,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Amount <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" min="0.01" name="amount" class="form-control" value="{{ number_format((float) $patient->outstanding_balance, 2, '.', '') }}" data-sehat-required>
+                        <input type="number" step="1" min="1" name="amount" class="form-control js-amount" data-sehat-amount value="{{ (int) $patient->outstanding_balance }}" data-sehat-required placeholder="0">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Mode <span class="text-danger">*</span></label>
@@ -104,7 +104,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Amount <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" min="0.01" name="amount" class="form-control" data-sehat-required>
+                        <input type="number" step="1" min="1" name="amount" class="form-control js-amount" data-sehat-amount data-sehat-required placeholder="0">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Description</label>

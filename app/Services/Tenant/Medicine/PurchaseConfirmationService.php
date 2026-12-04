@@ -7,6 +7,7 @@ use App\Models\Tenant\Medicine;
 use App\Models\Tenant\MedicinePurchase;
 use App\Models\Tenant\MedicinePurchaseItem;
 use App\Models\Tenant\MedicineStockTransaction;
+use App\Support\Amount;
 use App\Support\MedicineNameMatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -48,26 +49,26 @@ class PurchaseConfirmationService
             $invoice = $payload['invoice'] ?? [];
             $items = $payload['items'] ?? [];
 
-            $calculatedSubtotal = 0.0;
+            $calculatedSubtotal = 0;
             foreach ($items as $item) {
                 $qty = (int) ($item['quantity'] ?? 0);
-                $rate = (float) ($item['purchase_rate'] ?? 0);
+                $rate = Amount::cast($item['purchase_rate'] ?? 0);
                 $disc = (float) ($item['discount_percent'] ?? 0);
                 $line = isset($item['line_amount']) && $item['line_amount'] !== '' && $item['line_amount'] !== null
-                    ? (float) $item['line_amount']
-                    : round(($qty * $rate) * (1 - ($disc / 100)), 2);
+                    ? Amount::cast($item['line_amount'])
+                    : Amount::cast(($qty * $rate) * (1 - ($disc / 100)));
                 $calculatedSubtotal += $line;
             }
 
-            $grandTotal = (float) ($invoice['grand_total'] ?? 0);
-            $gst = (float) ($invoice['gst_amount'] ?? 0);
-            $discount = (float) ($invoice['total_discount'] ?? 0);
-            $roundOff = (float) ($invoice['round_off'] ?? 0);
-            $subtotal = (float) ($invoice['subtotal'] ?? $calculatedSubtotal);
+            $grandTotal = Amount::cast($invoice['grand_total'] ?? 0);
+            $gst = Amount::cast($invoice['gst_amount'] ?? 0);
+            $discount = Amount::cast($invoice['total_discount'] ?? 0);
+            $roundOff = Amount::cast($invoice['round_off'] ?? 0);
+            $subtotal = Amount::cast($invoice['subtotal'] ?? $calculatedSubtotal);
 
-            $expected = round($subtotal - $discount + $gst + $roundOff, 2);
-            $mismatch = abs($expected - $grandTotal) > 1.0
-                && abs($calculatedSubtotal - $subtotal) > 1.0;
+            $expected = $subtotal - $discount + $gst + $roundOff;
+            $mismatch = abs($expected - $grandTotal) > 1
+                && abs($calculatedSubtotal - $subtotal) > 1;
 
             if ($purchase->supplier_id && ! empty($invoice['invoice_number'])) {
                 $duplicate = MedicinePurchase::allFinancialYears()
@@ -92,15 +93,15 @@ class PurchaseConfirmationService
                 'subtotal' => $subtotal,
                 'total_discount' => $discount,
                 'gst_amount' => $gst,
-                'cgst' => (float) ($invoice['cgst'] ?? 0),
-                'sgst' => (float) ($invoice['sgst'] ?? 0),
+                'cgst' => Amount::cast($invoice['cgst'] ?? 0),
+                'sgst' => Amount::cast($invoice['sgst'] ?? 0),
                 'round_off' => $roundOff,
                 'grand_total' => $grandTotal,
                 'outstanding_amount' => $grandTotal,
                 'payment_status' => 'unpaid',
                 'payment_terms' => $invoice['payment_terms'] ?? null,
                 'notes' => $payload['notes'] ?? $purchase->notes,
-                'totals_mismatch' => $mismatch || abs($calculatedSubtotal - $subtotal) > 1.0,
+                'totals_mismatch' => $mismatch || abs($calculatedSubtotal - $subtotal) > 1,
                 'extracted_data' => [
                     'supplier' => $supplierData,
                     'invoice' => $invoice,
@@ -138,11 +139,11 @@ class PurchaseConfirmationService
                 }
 
                 $qty = (int) ($item['quantity'] ?? 0);
-                $rate = (float) ($item['purchase_rate'] ?? 0);
+                $rate = Amount::cast($item['purchase_rate'] ?? 0);
                 $disc = (float) ($item['discount_percent'] ?? 0);
                 $line = isset($item['line_amount']) && $item['line_amount'] !== '' && $item['line_amount'] !== null
-                    ? (float) $item['line_amount']
-                    : round(($qty * $rate) * (1 - ($disc / 100)), 2);
+                    ? Amount::cast($item['line_amount'])
+                    : Amount::cast(($qty * $rate) * (1 - ($disc / 100)));
 
                 MedicinePurchaseItem::create([
                     'medicine_purchase_id' => $purchase->id,
@@ -152,7 +153,9 @@ class PurchaseConfirmationService
                     'hsn_code' => $item['hsn_code'] ?? null,
                     'pack_size' => $item['pack_size'] ?? null,
                     'manufacturer' => $item['manufacturer'] ?? null,
-                    'mrp' => $item['mrp'] ?? null,
+                    'mrp' => isset($item['mrp']) && $item['mrp'] !== '' && $item['mrp'] !== null
+                        ? Amount::cast($item['mrp'])
+                        : null,
                     'batch_number' => $item['batch_number'] ?? null,
                     'expiry_date' => $item['expiry_date'] ?? null,
                     'quantity' => $qty,

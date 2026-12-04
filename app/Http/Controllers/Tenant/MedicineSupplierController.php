@@ -6,7 +6,9 @@ use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\MedicineSupplier;
 use App\Models\Tenant\MedicineSupplierLedger;
+use App\Rules\IntegerAmount;
 use App\Services\Tenant\Medicine\SupplierAccountService;
+use App\Support\Amount;
 use App\Support\FinancialYear;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -204,7 +206,7 @@ class MedicineSupplierController extends Controller
     {
         $data = $request->validate([
             'payment_date' => ['required', 'date'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', IntegerAmount::required(1)],
             'payment_mode' => ['required', Rule::in(['cash', 'bank_transfer', 'upi', 'cheque'])],
             'reference_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
@@ -220,7 +222,7 @@ class MedicineSupplierController extends Controller
             'supplier_id' => $supplier->id,
             'medicine_purchase_id' => $data['medicine_purchase_id'] ?? null,
             'payment_date' => $data['payment_date'],
-            'amount' => $data['amount'],
+            'amount' => Amount::cast($data['amount']),
             'payment_mode' => $data['payment_mode'],
             'reference_number' => $data['reference_number'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -243,7 +245,7 @@ class MedicineSupplierController extends Controller
      */
     protected function validated(Request $request, ?MedicineSupplier $supplier = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'mobile' => ['nullable', 'string', 'max:20'],
@@ -251,8 +253,14 @@ class MedicineSupplierController extends Controller
             'address' => ['nullable', 'string'],
             'gst_number' => ['nullable', 'string', 'max:32'],
             'drug_license_number' => ['nullable', 'string', 'max:64'],
-            'opening_balance' => ['nullable', 'numeric'],
+            'opening_balance' => ['nullable', IntegerAmount::optional(0)],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
+
+        if (array_key_exists('opening_balance', $data) && $data['opening_balance'] !== null && $data['opening_balance'] !== '') {
+            $data['opening_balance'] = Amount::cast($data['opening_balance']);
+        }
+
+        return $data;
     }
 }

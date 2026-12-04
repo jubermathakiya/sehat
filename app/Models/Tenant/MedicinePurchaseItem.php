@@ -17,11 +17,11 @@ class MedicinePurchaseItem extends TenantModel
     {
         return [
             'expiry_date' => 'date',
-            'mrp' => 'decimal:2',
-            'purchase_rate' => 'decimal:2',
+            'mrp' => 'integer',
+            'purchase_rate' => 'integer',
             'discount_percent' => 'decimal:2',
             'gst_percent' => 'decimal:2',
-            'line_amount' => 'decimal:2',
+            'line_amount' => 'integer',
             'create_medicine' => 'boolean',
         ];
     }

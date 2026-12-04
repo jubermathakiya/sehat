@@ -6,8 +6,10 @@ use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\PatientLedger;
+use App\Rules\IntegerAmount;
 use App\Services\Tenant\Finance\PatientAccountService;
 use App\Services\Tenant\Finance\PaymentService;
+use App\Support\Amount;
 use App\Support\FinancialYear;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -90,10 +92,11 @@ class PatientAccountController extends Controller
         $data = $request->validate([
             'entry_date' => ['required', 'date'],
             'direction' => ['required', Rule::in(['debit', 'credit'])],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'amount' => ['required', IntegerAmount::required(1)],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $data['amount'] = Amount::cast($data['amount']);
         $data['entry_type'] = $data['direction'] === 'debit'
             ? PatientLedger::TYPE_ADJUSTMENT
             : PatientLedger::TYPE_CREDIT_NOTE;
@@ -113,7 +116,7 @@ class PatientAccountController extends Controller
     {
         $data = $request->validate([
             'payment_date' => ['required', 'date'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'amount' => ['required', IntegerAmount::required(1)],
             'payment_mode' => ['required', Rule::in(array_keys(\App\Models\Tenant\Payment::PAYMENT_MODES))],
             'reference_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -121,7 +124,7 @@ class PatientAccountController extends Controller
 
         $payments->recordPatientPayment(
             $patient,
-            (float) $data['amount'],
+            Amount::cast($data['amount']),
             $data['payment_date'],
             $data['payment_mode'],
             $request->user('tenant')?->id,

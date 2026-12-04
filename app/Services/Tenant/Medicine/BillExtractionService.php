@@ -420,7 +420,7 @@ class BillExtractionService
         }
 
         foreach ($normalizedItems as &$row) {
-            if ($row['line_amount'] === null || $row['line_amount'] === 0.0) {
+            if ($row['line_amount'] === null || (int) $row['line_amount'] === 0) {
                 $base = $row['quantity'] * $row['purchase_rate'];
                 $discount = $base * ($row['discount_percent'] / 100);
                 $row['line_amount'] = round($base - $discount, 2);
@@ -560,7 +560,7 @@ PROMPT;
         return $value === '' ? null : $value;
     }
 
-    protected function money(mixed $value): ?float
+    protected function money(mixed $value): ?int
     {
         if ($value === null || $value === '') {
             return null;
@@ -569,7 +569,11 @@ PROMPT;
             $value = str_replace([',', '₹', 'Rs.', 'Rs', ' '], '', $value);
         }
 
-        return round((float) $value, 2);
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        return (int) round((float) $value);
     }
 
     protected function parseDate(mixed $value): ?string

@@ -7,6 +7,7 @@ use App\Models\Tenant\Contractor;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\Payment;
 use App\Models\Tenant\PaymentAllocation;
+use App\Support\Amount;
 use App\Support\CodeGenerator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +39,7 @@ class PaymentService
     {
         return DB::connection('tenant')->transaction(function () use ($data, $userId) {
             $source = $data['source_type'];
-            $amount = round((float) $data['amount'], 2);
+            $amount = Amount::cast($data['amount'] ?? 0);
 
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
@@ -76,7 +77,7 @@ class PaymentService
                 ]);
 
                 $this->accounts->applyAllocation($allocation, $payment, $userId);
-                $allocatedTotal = round($allocatedTotal + (float) $row['amount'], 2);
+                $allocatedTotal += (int) $row['amount'];
             }
 
             $payment->forceFill([
@@ -101,7 +102,7 @@ class PaymentService
      */
     public function recordPatientPayment(
         Patient $patient,
-        float $amount,
+        int|float $amount,
         string $paymentDate,
         string $paymentMode,
         ?int $userId = null,
@@ -175,7 +176,7 @@ class PaymentService
 
         foreach ($raw as $index => $row) {
             $patientId = (int) ($row['patient_id'] ?? 0);
-            $amount = round((float) ($row['amount'] ?? 0), 2);
+            $amount = Amount::cast($row['amount'] ?? 0);
 
             if ($patientId <= 0 || $amount <= 0) {
                 continue;
@@ -207,7 +208,7 @@ class PaymentService
                 'amount' => $amount,
                 'notes' => $row['notes'] ?? null,
             ];
-            $total = round($total + $amount, 2);
+            $total += $amount;
         }
 
         if (in_array($data['source_type'] ?? '', ['company', 'contractor'], true) && $normalized === []) {
@@ -216,7 +217,7 @@ class PaymentService
             ]);
         }
 
-        if ($total - $paymentAmount > 0.01) {
+        if ($total > $paymentAmount) {
             throw ValidationException::withMessages([
                 'allocations' => 'Allocated amount cannot exceed the payment amount.',
             ]);
