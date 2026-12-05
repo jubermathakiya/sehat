@@ -32,6 +32,7 @@ class PrepareTenantConnection
         if ($customer && $customer->database && $customer->database->status === 'ready') {
             $this->connections->connect($customer);
             $request->attributes->set('tenant', $customer);
+            app()->instance('currentTenant', $customer);
             view()->share('currentTenant', $customer);
 
             $financialYear = FinancialYear::selected();

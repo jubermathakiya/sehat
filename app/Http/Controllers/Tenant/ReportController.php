@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Tenant\MonthlyPatientReportService;
+use App\Services\Tenant\TenantConnectionManager;
 use App\Support\FinancialYear;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -35,19 +36,26 @@ class ReportController extends Controller
         $filters = $this->filters($request);
         $report = $this->reports->build($filters);
 
-        $clinicName = null;
-        if (app()->bound('currentTenant') && app('currentTenant')) {
-            $clinicName = app('currentTenant')->clinic_name ?? null;
-        }
-
         $pdf = Pdf::loadView('tenant.reports.pdf', array_merge($report, [
-            'clinicName' => $clinicName ?: 'Sehat Healthcare',
+            'clinicName' => $this->clinicName(),
             'generatedAt' => now(),
         ]))->setPaper('a4', 'portrait');
 
         $filename = $this->pdfFilename($report);
 
         return $pdf->download($filename);
+    }
+
+    protected function clinicName(): string
+    {
+        $tenant = request()->attributes->get('tenant')
+            ?? view()->shared('currentTenant')
+            ?? (app()->bound('currentTenant') ? app('currentTenant') : null)
+            ?? TenantConnectionManager::current();
+
+        $name = trim((string) ($tenant->clinic_name ?? ''));
+
+        return $name !== '' ? $name : 'Clinic Portal';
     }
 
     /**
@@ -67,7 +75,7 @@ class ReportController extends Controller
 
         $parts[] = $this->filenameSegment((string) ($report['month_label'] ?? 'period'));
 
-        return implode('+', $parts).'.pdf';
+        return implode('-', $parts).'.pdf';
     }
 
     protected function filenameSegment(string $value): string

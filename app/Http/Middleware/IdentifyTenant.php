@@ -35,6 +35,7 @@ class IdentifyTenant
 
         $this->connections->connect($customer);
         $request->attributes->set('tenant', $customer);
+        app()->instance('currentTenant', $customer);
         view()->share('currentTenant', $customer);
 
         return $next($request);
