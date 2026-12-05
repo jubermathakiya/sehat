@@ -13,7 +13,7 @@
         <tbody>
         @forelse($entries as $entry)
             <tr>
-                <td class="text-center">{{ $entry->entry_date?->format('d M Y') }}</td>
+                <td class="text-center">{{ $entry->entry_date?->format('d-m-Y') }}</td>
                 <td class="text-center">{{ $entry->entryTypeLabel() }}</td>
                 <td class="text-start">{{ $entry->description ?: '—' }}</td>
                 <td class="text-center">{{ (float) $entry->debit > 0 ? '₹'.number_format((float) $entry->debit, 2) : '—' }}</td>

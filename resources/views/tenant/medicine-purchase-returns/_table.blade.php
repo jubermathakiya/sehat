@@ -14,7 +14,7 @@
         @forelse($returns as $return)
             <tr>
                 <td class="fw-semibold">{{ $return->return_number }}</td>
-                <td>{{ optional($return->return_date)->format('d M Y') }}</td>
+                <td>{{ optional($return->return_date)->format('d-m-Y') }}</td>
                 <td>{{ $return->supplier?->name ?: '—' }}</td>
                 <td>
                     @if($return->purchase)

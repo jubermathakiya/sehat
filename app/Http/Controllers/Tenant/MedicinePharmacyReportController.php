@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Concerns\HandlesAjax;
 use App\Http\Controllers\Controller;
+use App\Support\SehatDate;
 use App\Models\Tenant\Medicine;
 use App\Models\Tenant\MedicineBatch;
 use App\Models\Tenant\MedicinePurchase;
@@ -56,7 +57,7 @@ class MedicinePharmacyReportController extends Controller
             function (MedicinePurchase $row) {
                 return [
                     $row->invoice_number,
-                    optional($row->invoice_date)->toDateString(),
+                    SehatDate::format($row->invoice_date),
                     $row->supplier?->name,
                     $row->subtotal,
                     $row->gst_amount,
@@ -138,7 +139,7 @@ class MedicinePharmacyReportController extends Controller
                 return [
                     $row->medicine?->name,
                     $row->batch_number,
-                    optional($row->expiry_date)->toDateString(),
+                    SehatDate::format($row->expiry_date),
                     $row->quantity_available,
                     $row->quantity_purchased,
                     $row->mrp,
@@ -190,7 +191,7 @@ class MedicinePharmacyReportController extends Controller
                 return [
                     $row->medicine?->name,
                     $row->batch_number,
-                    optional($row->expiry_date)->toDateString(),
+                    SehatDate::format($row->expiry_date),
                     $daysLeft,
                     $row->quantity_available,
                     $row->supplier?->name,
@@ -267,7 +268,7 @@ class MedicinePharmacyReportController extends Controller
                 return [
                     $row->supplier?->name,
                     $row->invoice_number,
-                    optional($row->invoice_date)->toDateString(),
+                    SehatDate::format($row->invoice_date),
                     $row->grand_total,
                     $row->paid_amount,
                     $row->outstanding_amount,
@@ -344,7 +345,7 @@ class MedicinePharmacyReportController extends Controller
             ['Date', 'Supplier', 'Amount', 'Mode', 'Reference', 'Invoice', 'Notes'],
             function (MedicineSupplierPayment $row) {
                 return [
-                    optional($row->payment_date)->toDateString(),
+                    SehatDate::format($row->payment_date),
                     $row->supplier?->name,
                     $row->amount,
                     $row->payment_mode,
@@ -389,7 +390,7 @@ class MedicinePharmacyReportController extends Controller
             ['Date', 'Supplier', 'Type', 'Debit', 'Credit', 'Balance', 'Description'],
             function (MedicineSupplierLedger $row) {
                 return [
-                    optional($row->entry_date)->toDateString(),
+                    SehatDate::format($row->entry_date),
                     $row->supplier?->name,
                     $row->entry_type,
                     $row->debit,
@@ -430,7 +431,7 @@ class MedicinePharmacyReportController extends Controller
             function (MedicinePurchaseReturn $row) {
                 return [
                     $row->return_number,
-                    optional($row->return_date)->toDateString(),
+                    SehatDate::format($row->return_date),
                     $row->supplier?->name,
                     $row->purchase?->invoice_number,
                     $row->total_amount,

@@ -106,6 +106,10 @@ Route::middleware(['web', 'tenant.prepare'])->prefix('clinic')->name('tenant.')-
 
         Route::get('payments/outstanding-patients', [PaymentController::class, 'outstandingPatients'])
             ->name('payments.outstanding-patients');
+        Route::get('payments/month-options', [PaymentController::class, 'monthOptions'])
+            ->name('payments.month-options');
+        Route::get('payments/month-clearance', [PaymentController::class, 'monthClearance'])
+            ->name('payments.month-clearance');
         Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show']);
 
         Route::get('patient-accounts', [PatientAccountController::class, 'index'])->name('patient-accounts.index');

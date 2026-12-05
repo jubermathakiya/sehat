@@ -6,6 +6,8 @@ use App\Models\Tenant\Expense;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\Payment;
 use App\Support\FinancialYear;
+use App\Support\SehatDate;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class FinanceDashboardService
@@ -48,35 +50,33 @@ class FinanceDashboardService
             ->orderByDesc('total')
             ->get();
 
-        $patientOutstanding = (float) Patient::query()
-            ->where('outstanding_balance', '>', 0)
-            ->sum('outstanding_balance');
+        $outstandingBase = $this->patientsInRangeQuery($from, $to)
+            ->where('outstanding_balance', '>', 0);
 
-        $companyOutstanding = (float) Patient::query()
+        $patientOutstanding = (float) (clone $outstandingBase)->sum('outstanding_balance');
+
+        $companyOutstanding = (float) (clone $outstandingBase)
             ->whereNotNull('company_id')
             ->whereNull('contractor_id')
-            ->where('outstanding_balance', '>', 0)
             ->sum('outstanding_balance');
 
-        $contractorOutstanding = (float) Patient::query()
+        $contractorOutstanding = (float) (clone $outstandingBase)
             ->whereNotNull('contractor_id')
-            ->where('outstanding_balance', '>', 0)
             ->sum('outstanding_balance');
 
-        $localOutstanding = (float) Patient::query()
+        $localOutstanding = (float) (clone $outstandingBase)
             ->whereNull('company_id')
             ->whereNull('contractor_id')
-            ->where('outstanding_balance', '>', 0)
             ->sum('outstanding_balance');
 
-        $recentPayments = Payment::query()
+        $recentPayments = (clone $paymentsQuery)
             ->with(['patient:id,name', 'company:id,name', 'contractor:id,name'])
             ->latest('payment_date')
             ->latest('id')
             ->limit(8)
             ->get();
 
-        $recentExpenses = Expense::query()
+        $recentExpenses = (clone $expensesQuery)
             ->with('category:id,name')
             ->latest('expense_date')
             ->latest('id')
@@ -104,15 +104,35 @@ class FinanceDashboardService
     }
 
     /**
+     * Patients registered within the selected range (FY-scoped via model global scope).
+     */
+    protected function patientsInRangeQuery(string $from, string $to): Builder
+    {
+        return Patient::query()
+            ->where(function (Builder $builder) use ($from, $to) {
+                $builder->whereBetween('registration_date', [$from, $to])
+                    ->orWhere(function (Builder $inner) use ($from, $to) {
+                        $inner->whereNull('registration_date')
+                            ->whereDate('created_at', '>=', $from)
+                            ->whereDate('created_at', '<=', $to);
+                    });
+            });
+    }
+
+    /**
      * @return array{0:string,1:string}
      */
     protected function resolveRange(?string $from, ?string $to): array
     {
         [$defaultFrom, $defaultTo] = FinancialYear::defaultRangeForFilters();
 
-        return [
-            $from ?: $defaultFrom,
-            $to ?: $defaultTo,
-        ];
+        $from = SehatDate::toStorage($from) ?: $defaultFrom;
+        $to = SehatDate::toStorage($to) ?: $defaultTo;
+
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return [$from, $to];
     }
 }

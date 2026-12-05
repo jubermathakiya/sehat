@@ -97,10 +97,9 @@ class PatientController extends Controller
         $data = $this->validated($request);
         $data = $this->normalizeFamilyAndAge($data);
         $data['patient_code'] = CodeGenerator::patientCode();
-        $data['registration_date'] = now()->toDateString();
+        $data['registration_date'] = $data['registration_date'] ?? now()->toDateString();
         $data['status'] = 'active';
 
-        // Selecting an existing name only reuses details; every save creates a new record.
         $wantedPaid = ($data['payment_status'] ?? '') === 'paid';
         $paymentType = $data['payment_type'] ?? null;
 
@@ -335,34 +334,24 @@ class PatientController extends Controller
             'parent_patient_id', 'family_relation',
         ]);
 
-        return response()->json([
-            'results' => $rows->map(function (Patient $patient) {
-                $meta = [];
-                if ($patient->mobile) {
-                    $meta[] = $patient->mobile;
-                }
-                if ($patient->parent_patient_id) {
-                    $meta[] = $patient->relationLabel();
-                } elseif ($patient->contractor_id) {
-                    $meta[] = 'Head';
-                }
+        // One suggestion per name within this hierarchy (case-insensitive).
+        $seenNames = [];
+        $uniqueRows = $rows->filter(function (Patient $patient) use (&$seenNames) {
+            $key = mb_strtolower(trim((string) $patient->name));
+            if ($key === '' || isset($seenNames[$key])) {
+                return false;
+            }
+            $seenNames[$key] = true;
 
+            return true;
+        })->values();
+
+        return response()->json([
+            'results' => $uniqueRows->map(function (Patient $patient) {
                 return [
                     'id' => $patient->id,
-                    'text' => $patient->name.($meta ? ' ('.implode(' · ', $meta).')' : ''),
+                    'text' => $patient->name,
                     'name' => $patient->name,
-                    'mobile' => $patient->mobile,
-                    'gender' => $patient->gender,
-                    'address' => $patient->address,
-                    'notes' => $patient->notes,
-                    'charges' => $patient->charges !== null ? (int) $patient->charges : null,
-                    'payment_status' => $patient->payment_status,
-                    'payment_type' => $patient->payment_type,
-                    'company_id' => $patient->company_id,
-                    'contractor_id' => $patient->contractor_id,
-                    'parent_patient_id' => $patient->parent_patient_id,
-                    'family_relation' => $patient->family_relation,
-                    'patient_type' => $patient->parent_patient_id ? 'member' : 'parent',
                     'existing' => true,
                 ];
             })->values(),
@@ -469,6 +458,11 @@ class PatientController extends Controller
             ? 'parent'
             : $request->input('patient_type', $patient?->parent_patient_id ? 'member' : 'parent');
         $mobileRequired = $isContractor && $patientType === 'parent';
+        [$fyStart, $fyEnd] = FinancialYear::period(FinancialYear::selected());
+        $registrationMax = now()->lt($fyEnd) ? now()->toDateString() : $fyEnd->toDateString();
+        if (now()->lt($fyStart)) {
+            $registrationMax = $fyStart->toDateString();
+        }
 
         $data = $request->validate([
             'registration_mode' => ['required', Rule::in(['direct', 'contractor', 'local'])],
@@ -483,6 +477,12 @@ class PatientController extends Controller
                 'exists:tenant.contractors,id',
             ],
             'name' => ['required', 'string', 'max:50'],
+            'registration_date' => [
+                'required',
+                'date',
+                'after_or_equal:'.$fyStart->toDateString(),
+                'before_or_equal:'.$registrationMax,
+            ],
             'mobile' => [
                 Rule::requiredIf($mobileRequired),
                 'nullable',
@@ -516,6 +516,10 @@ class PatientController extends Controller
             'mobile.required' => 'Mobile is required for Parent / Head of Family.',
             'mobile.regex' => 'Mobile must contain digits only (maximum 10 digits).',
             'name.max' => 'Patient name may not be greater than 50 characters.',
+            'registration_date.required' => 'Date is required.',
+            'registration_date.date' => 'Date must be a valid date.',
+            'registration_date.after_or_equal' => 'Date must fall within the selected financial year.',
+            'registration_date.before_or_equal' => 'Date cannot be a future date.',
             'charges.required' => 'Charges is required.',
             'charges.integer' => 'Charges must be a whole number.',
             'charges.min' => 'Charges cannot be negative.',

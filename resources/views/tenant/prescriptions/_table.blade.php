@@ -13,7 +13,7 @@
             <tr>
                 <td><code>{{ $prescription->prescription_no }}</code></td>
                 <td>{{ $prescription->patient?->name }}</td>
-                <td>{{ $prescription->prescribed_date->format('d M Y') }}</td>
+                <td>{{ $prescription->prescribed_date->format('d-m-Y') }}</td>
                 <td class="text-end">
                     <div class="sehat-row-actions">
                         <a href="{{ route('tenant.prescriptions.show', $prescription) }}" class="btn btn-sehat-icon btn-sehat-icon-muted" title="View"><i class="bi bi-eye"></i></a>

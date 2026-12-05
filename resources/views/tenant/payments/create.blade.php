@@ -172,7 +172,7 @@
             {{-- Row 1 --}}
             <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Payment date <span class="text-danger">*</span></label>
-                <input type="text" name="payment_date" class="form-control js-datepicker w-100" value="{{ old('payment_date', now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+                <input type="text" name="payment_date" class="form-control js-datepicker w-100" value="{{ sehat_date_input(old('payment_date', now())) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
             </div>
             <div class="col-12 col-md-4 payment-field">
                 <label class="form-label">Source <span class="text-danger">*</span></label>
@@ -211,12 +211,18 @@
                                    name="payment_method"
                                    id="paymentMethodBulk"
                                    value="bulk"
-                                   @checked($paymentMethod !== 'individual')>
+                                   @checked($paymentMethod === 'bulk' || ! in_array($paymentMethod, ['individual', 'month_wise'], true))>
                             <label class="form-check-label" for="paymentMethodBulk">Consolidated (bulk)</label>
                         </div>
-                    </div>
-                    <div class="form-text mt-2 mb-0" id="paymentMethodHelp">
-                        Choose whether one patient is paying, or the company/contractor is settling multiple patients together.
+                        <div class="form-check mb-0">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="payment_method"
+                                   id="paymentMethodMonthWise"
+                                   value="month_wise"
+                                   @checked($paymentMethod === 'month_wise')>
+                            <label class="form-check-label" for="paymentMethodMonthWise">Month wise</label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -242,20 +248,25 @@
                         </option>
                     @endforeach
                 </select>
-                <div class="form-text">Loads after company is selected.</div>
+            </div>
+
+            <div class="col-12 col-md-4 payment-field payment-source-field" data-sources="company contractor" id="coverageMonthWrap">
+                <label class="form-label">Clear for month <span class="text-danger">*</span></label>
+                <select name="coverage_month" id="paymentCoverageMonth" class="form-select w-100" data-placeholder="Select month" data-allow-clear="true">
+                    <option value="">Select month</option>
+                </select>
             </div>
 
             <div class="col-12 col-md-4 payment-field" id="patientFieldWrap">
                 <label class="form-label">Patient <span class="text-danger">*</span></label>
-                <select name="patient_id" id="paymentPatientId" class="form-select w-100" data-placeholder="Select patient" data-allow-clear="true">
+                <select name="patient_id" id="paymentPatientId" class="form-select w-100" data-placeholder="Select patient" data-allow-clear="true" data-sehat-required>
                     <option value="">Select patient</option>
                     @if($prefillPatient)
                         <option value="{{ $prefillPatient->id }}" selected>
-                            {{ $prefillPatient->name }} — due ₹{{ number_format((int) $prefillPatient->outstanding_balance, 0) }}
+                            {{ $prefillPatient->name }}{{ $prefillPatient->address ? ' — '.$prefillPatient->address : '' }}
                         </option>
                     @endif
                 </select>
-                <div class="form-text" id="patientFieldHelp">Search patients with outstanding balance.</div>
             </div>
 
             <div class="col-12 col-md-4 payment-field payment-source-field" data-sources="other">
@@ -270,7 +281,6 @@
                     <span class="input-group-text">₹</span>
                     <input type="number" step="1" min="1" name="amount" id="paymentAmount" class="form-control amount-input js-amount" value="{{ old('amount', $prefillPatient?->outstanding_balance !== null ? (int) $prefillPatient->outstanding_balance : '') }}" data-sehat-amount data-sehat-required placeholder="0">
                 </div>
-                <div class="form-text" id="amountFieldHelp">For consolidated payments, this becomes the total of all outstanding patients.</div>
             </div>
 
             <div class="col-12 col-md-4 payment-field">
@@ -284,9 +294,6 @@
                 <h2 class="h5 mb-0">Allocate to patients</h2>
                 <button type="button" class="btn btn-sehat-ghost btn-sm" id="loadOutstandingBtn">Load outstanding</button>
             </div>
-            <p class="small text-muted mb-2" id="allocationHelp">
-                Distribute this consolidated receipt across patients under the selected company/contractor.
-            </p>
             <div class="allocation-summary" id="allocationSummary" aria-live="polite">
                 <div class="allocation-summary-item">
                     <span class="allocation-summary-label">Outstanding</span>
@@ -342,15 +349,16 @@
     const loadBtn = document.getElementById('loadOutstandingBtn');
     const patientSelect = document.getElementById('paymentPatientId');
     const patientWrap = document.getElementById('patientFieldWrap');
-    const patientHelp = document.getElementById('patientFieldHelp');
     const companySelect = document.getElementById('paymentCompanyId');
     const contractorSelect = document.getElementById('paymentContractorId');
-    const methodHelp = document.getElementById('paymentMethodHelp');
+    const coverageMonthSelect = document.getElementById('paymentCoverageMonth');
+    const coverageMonthWrap = document.getElementById('coverageMonthWrap');
     const methodRadios = () => Array.from(document.querySelectorAll('input[name="payment_method"]'));
     const allocationPanel = document.getElementById('allocationPanel');
-    const allocationHelp = document.getElementById('allocationHelp');
     const outstandingUrl = @json(route('tenant.payments.outstanding-patients'));
+    const monthOptionsUrl = @json(route('tenant.payments.month-options'));
     const contractorsUrl = @json(route('tenant.patients.contractors-by-company'));
+    const prefillCoverageMonth = @json(old('coverage_month', $prefill['coverage_month'] ?? null));
     const hasJquery = window.jQuery && jQuery.fn.select2;
 
     function currentSource() {
@@ -359,7 +367,11 @@
 
     function selectedMethodValue() {
         const checked = document.querySelector('input[name="payment_method"]:checked');
-        return checked?.value === 'individual' ? 'individual' : 'bulk';
+        const value = checked?.value || 'bulk';
+        if (value === 'individual' || value === 'month_wise') {
+            return value;
+        }
+        return 'bulk';
     }
 
     function currentMethod() {
@@ -368,6 +380,10 @@
             return selectedMethodValue();
         }
         return source === 'patient' ? 'individual' : 'bulk';
+    }
+
+    function isOrgAllocationMethod(method) {
+        return method === 'bulk' || method === 'month_wise';
     }
 
     function formatMoney(n) {
@@ -397,15 +413,12 @@
     }
 
     function setPaymentMethod(method) {
-        const value = method === 'individual' ? 'individual' : 'bulk';
+        let value = 'bulk';
+        if (method === 'individual') value = 'individual';
+        if (method === 'month_wise') value = 'month_wise';
         methodRadios().forEach((radio) => {
             radio.checked = radio.value === value;
         });
-        if (methodHelp) {
-            methodHelp.textContent = value === 'individual'
-                ? 'Record a separate payment for one patient under this company/contractor.'
-                : 'Record one consolidated payment from the company/contractor and allocate it across patients.';
-        }
         syncUi();
     }
 
@@ -442,6 +455,74 @@
         }
     }
 
+    function refillCoverageMonthOptions(rows, keepSelected) {
+        if (!coverageMonthSelect) return;
+        let keep = keepSelected ? String(coverageMonthSelect.value || '') : '';
+        if (!keep && prefillCoverageMonth) keep = String(prefillCoverageMonth);
+        destroySelect2(coverageMonthSelect);
+        coverageMonthSelect.innerHTML = '<option value="">Select month</option>';
+        let matched = false;
+        (rows || []).forEach((row) => {
+            const opt = document.createElement('option');
+            opt.value = row.value;
+            opt.textContent = row.label;
+            if (keep && String(row.value) === keep) {
+                opt.selected = true;
+                matched = true;
+            }
+            coverageMonthSelect.appendChild(opt);
+        });
+        if (keep && !matched) {
+            const opt = document.createElement('option');
+            opt.value = keep;
+            opt.textContent = keep;
+            opt.selected = true;
+            coverageMonthSelect.appendChild(opt);
+        }
+        initBasicSelect2(coverageMonthSelect, 'Select month');
+        if (keep && coverageMonthSelect.value) {
+            // Auto-load patients for preselected month.
+            window.setTimeout(() => {
+                if (currentMethod() === 'month_wise') loadOutstanding();
+            }, 0);
+        }
+    }
+
+    async function loadCoverageMonths(keepSelected) {
+        const source = currentSource();
+        const method = currentMethod();
+        if ((source !== 'company' && source !== 'contractor') || method !== 'month_wise') {
+            refillCoverageMonthOptions([]);
+            return;
+        }
+        if (!companySelect?.value) {
+            refillCoverageMonthOptions([]);
+            return;
+        }
+        if (source === 'contractor' && !contractorSelect?.value) {
+            refillCoverageMonthOptions([]);
+            return;
+        }
+
+        const params = new URLSearchParams({
+            source_type: source,
+            company_id: companySelect.value,
+        });
+        if (source === 'contractor' && contractorSelect?.value) {
+            params.set('contractor_id', contractorSelect.value);
+        }
+
+        try {
+            const res = await fetch(monthOptionsUrl + '?' + params.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            });
+            const json = await res.json();
+            refillCoverageMonthOptions(json.data || [], keepSelected);
+        } catch (e) {
+            refillCoverageMonthOptions([]);
+        }
+    }
+
     function syncUi() {
         const source = currentSource();
         const method = currentMethod();
@@ -452,43 +533,59 @@
         });
 
         const showPatient = source === 'patient' || ((source === 'company' || source === 'contractor') && method === 'individual');
-        const showAllocation = (source === 'company' || source === 'contractor') && method === 'bulk';
+        const showAllocation = (source === 'company' || source === 'contractor') && isOrgAllocationMethod(method);
+        const showMonth = (source === 'company' || source === 'contractor') && method === 'month_wise';
 
         if (patientWrap) patientWrap.classList.toggle('d-none', !showPatient);
         if (allocationPanel) allocationPanel.classList.toggle('d-none', !showAllocation);
+        if (coverageMonthWrap) coverageMonthWrap.classList.toggle('d-none', !showMonth);
 
-        if (patientHelp) {
-            if (source === 'company' && method === 'individual') {
-                patientHelp.textContent = 'Patients belonging to this company (direct / without contractor).';
-            } else if (source === 'contractor' && method === 'individual') {
-                patientHelp.textContent = 'Patients belonging to the selected company contractor.';
-            } else {
-                patientHelp.textContent = 'Search patients with outstanding balance.';
+        if (coverageMonthSelect) {
+            coverageMonthSelect.disabled = !showMonth;
+            if (!showMonth) {
+                refillCoverageMonthOptions([]);
             }
-        }
-
-        if (allocationHelp) {
-            allocationHelp.textContent = 'Allocate this consolidated receipt across patients. Amount is set to the total outstanding.';
-        }
-
-        const amountHelp = document.getElementById('amountFieldHelp');
-        if (amountHelp) {
-            amountHelp.classList.toggle('d-none', !showAllocation);
+            if (hasJquery) jQuery(coverageMonthSelect).prop('disabled', !showMonth);
         }
 
         if (patientSelect) {
             patientSelect.disabled = !showPatient;
+            if (showPatient) {
+                patientSelect.setAttribute('data-sehat-required', 'data-sehat-required');
+            } else {
+                patientSelect.removeAttribute('data-sehat-required');
+                if (window.SehatUI && typeof SehatUI.clearFieldError === 'function') {
+                    SehatUI.clearFieldError(jQuery(patientSelect));
+                }
+            }
             if (hasJquery) jQuery(patientSelect).prop('disabled', !showPatient);
         }
         if (companySelect) {
             const on = source === 'company' || source === 'contractor';
             companySelect.disabled = !on;
+            if (on) {
+                companySelect.setAttribute('data-sehat-required', 'data-sehat-required');
+            } else {
+                companySelect.removeAttribute('data-sehat-required');
+            }
             if (hasJquery) jQuery(companySelect).prop('disabled', !on);
         }
         if (contractorSelect) {
             const on = source === 'contractor';
             contractorSelect.disabled = !on;
+            if (on) {
+                contractorSelect.setAttribute('data-sehat-required', 'data-sehat-required');
+            } else {
+                contractorSelect.removeAttribute('data-sehat-required');
+            }
             if (hasJquery) jQuery(contractorSelect).prop('disabled', !on);
+        }
+        if (coverageMonthSelect) {
+            if (showMonth) {
+                coverageMonthSelect.setAttribute('data-sehat-required', 'data-sehat-required');
+            } else {
+                coverageMonthSelect.removeAttribute('data-sehat-required');
+            }
         }
 
         if (showPatient) {
@@ -611,7 +708,7 @@
     }
 
     function onPaymentAmountChanged() {
-        const isBulkOrg = currentMethod() === 'bulk'
+        const isBulkOrg = isOrgAllocationMethod(currentMethod())
             && (currentSource() === 'company' || currentSource() === 'contractor');
         if (!isBulkOrg) {
             recalcAllocated();
@@ -637,7 +734,7 @@
     function renderRows(rows, totalOutstanding) {
         if (!rows.length) {
             body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">No outstanding patients found.</td></tr>';
-            if (currentMethod() === 'bulk' && (currentSource() === 'company' || currentSource() === 'contractor')) {
+            if (isOrgAllocationMethod(currentMethod()) && (currentSource() === 'company' || currentSource() === 'contractor')) {
                 amountInput.value = '';
             }
             recalcAllocated();
@@ -646,7 +743,7 @@
 
         const source = currentSource();
         const method = currentMethod();
-        const isBulkOrg = method === 'bulk' && (source === 'company' || source === 'contractor');
+        const isBulkOrg = isOrgAllocationMethod(method) && (source === 'company' || source === 'contractor');
         const autoPrefill = method === 'individual' || isBulkOrg;
 
         let rowsTotal = 0;
@@ -699,6 +796,9 @@
         if (patientSelect?.value) params.set('patient_id', patientSelect.value);
         if (companySelect?.value) params.set('company_id', companySelect.value);
         if (contractorSelect?.value) params.set('contractor_id', contractorSelect.value);
+        if (method === 'month_wise' && coverageMonthSelect?.value) {
+            params.set('coverage_month', coverageMonthSelect.value);
+        }
 
         return params;
     }
@@ -706,13 +806,17 @@
     async function loadOutstanding() {
         const source = currentSource();
         const method = currentMethod();
-        if ((source === 'company' || source === 'contractor') && method === 'bulk') {
+        if ((source === 'company' || source === 'contractor') && isOrgAllocationMethod(method)) {
             if (source === 'company' && !companySelect?.value) {
                 body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Select a company first.</td></tr>';
                 return;
             }
             if (source === 'contractor' && !contractorSelect?.value) {
                 body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Select a contractor first.</td></tr>';
+                return;
+            }
+            if (method === 'month_wise' && !coverageMonthSelect?.value) {
+                body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Select the month to clear first.</td></tr>';
                 return;
             }
         }
@@ -752,7 +856,7 @@
         const json = await res.json();
         return (json.data || []).map((p) => ({
             id: p.id,
-            text: `${p.name} — due ₹${Math.round(Number(p.outstanding_balance || 0))}`,
+            text: p.address ? `${p.name} — ${p.address}` : p.name,
             outstanding: p.outstanding_balance,
         }));
     }
@@ -788,9 +892,16 @@
         refreshSelect2Widths();
     }
 
+    function resetPaymentAmount() {
+        if (amountInput) {
+            amountInput.value = '';
+        }
+        recalcAllocated();
+    }
+
     function resetAllocationPlaceholder() {
         body.innerHTML = '<tr class="sehat-empty-row"><td colspan="3" class="text-center text-muted">Load outstanding patients to allocate.</td></tr>';
-        recalcAllocated();
+        resetPaymentAmount();
     }
 
     methodRadios().forEach((radio) => {
@@ -801,6 +912,14 @@
             if (patientSelect && hasJquery) {
                 jQuery(patientSelect).val(null).trigger('change');
             }
+            if (this.value === 'month_wise' && companySelect?.value) {
+                loadCoverageMonths(false);
+            } else if (this.value === 'bulk' && companySelect?.value) {
+                refillCoverageMonthOptions([]);
+                loadOutstanding();
+            } else {
+                refillCoverageMonthOptions([]);
+            }
         });
     });
 
@@ -810,12 +929,20 @@
             if (currentSource() === 'contractor') {
                 loadContractorsForCompany(companyId, false).then(() => {
                     resetAllocationPlaceholder();
+                    refillCoverageMonthOptions([]);
                     if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
                 });
             } else if (currentSource() === 'company') {
                 resetAllocationPlaceholder();
                 if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
-                if (currentMethod() === 'bulk' && companyId) loadOutstanding();
+                if (currentMethod() === 'month_wise') {
+                    loadCoverageMonths(false);
+                } else if (currentMethod() === 'bulk' && companyId) {
+                    refillCoverageMonthOptions([]);
+                    loadOutstanding();
+                } else {
+                    refillCoverageMonthOptions([]);
+                }
             }
         });
     }
@@ -825,7 +952,24 @@
         jQuery(contractorSelect).on('change.paymentContractor', function () {
             resetAllocationPlaceholder();
             if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
-            if (currentMethod() === 'bulk' && this.value) loadOutstanding();
+            if (currentMethod() === 'month_wise') {
+                loadCoverageMonths(false);
+            } else if (currentMethod() === 'bulk' && this.value) {
+                refillCoverageMonthOptions([]);
+                loadOutstanding();
+            } else {
+                refillCoverageMonthOptions([]);
+            }
+        });
+    }
+
+    if (hasJquery && coverageMonthSelect) {
+        initBasicSelect2(coverageMonthSelect, 'Select month');
+        jQuery(coverageMonthSelect).on('change.paymentMonth', function () {
+            resetAllocationPlaceholder();
+            if (currentMethod() === 'month_wise' && this.value) {
+                loadOutstanding();
+            }
         });
     }
 
@@ -837,9 +981,17 @@
                 syncUi();
             }
             resetAllocationPlaceholder();
+            refillCoverageMonthOptions([]);
             if (hasJquery && patientSelect) jQuery(patientSelect).val(null).trigger('change');
             if (currentSource() === 'contractor' && companySelect?.value) {
                 loadContractorsForCompany(companySelect.value, true);
+            }
+            if (currentSource() === 'company' && companySelect?.value) {
+                if (currentMethod() === 'month_wise') {
+                    loadCoverageMonths(false);
+                } else if (currentMethod() === 'bulk') {
+                    loadOutstanding();
+                }
             }
         });
     }
@@ -852,9 +1004,16 @@
     // Boot
     setPaymentMethod(selectedMethodValue());
     if (companySelect?.value) {
-        loadContractorsForCompany(companySelect.value, true);
+        loadContractorsForCompany(companySelect.value, true).then(() => {
+            if (currentMethod() === 'month_wise') {
+                loadCoverageMonths(true);
+            } else if (currentMethod() === 'bulk') {
+                loadOutstanding();
+            }
+        });
     } else {
         refillContractorOptions([], false);
+        refillCoverageMonthOptions([]);
     }
 
     if (currentMethod() === 'individual' && patientSelect?.value) {

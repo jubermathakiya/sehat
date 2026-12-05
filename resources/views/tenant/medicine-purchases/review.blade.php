@@ -16,7 +16,7 @@
     ]);
     $invoiceData = old('invoice', $extracted['invoice'] ?? [
         'invoice_number' => $purchase->invoice_number,
-        'invoice_date' => optional($purchase->invoice_date)->format('Y-m-d'),
+        'invoice_date' => $purchase->invoice_date ? sehat_date($purchase->invoice_date) : '',
         'invoice_type' => $purchase->invoice_type,
         'customer_name' => $purchase->customer_name,
         'subtotal' => $purchase->subtotal,
@@ -37,7 +37,7 @@
         'manufacturer' => $item->manufacturer,
         'mrp' => $item->mrp,
         'batch_number' => $item->batch_number,
-        'expiry_date' => optional($item->expiry_date)->format('Y-m-d'),
+        'expiry_date' => $item->expiry_date ? sehat_date($item->expiry_date) : '',
         'quantity' => $item->quantity,
         'free_quantity' => $item->free_quantity,
         'purchase_rate' => $item->purchase_rate,
@@ -47,6 +47,16 @@
         'create_medicine' => $item->create_medicine,
         'match_confidence' => $item->match_confidence,
     ])->values()->all());
+    if (! empty($invoiceData['invoice_date'])) {
+        $invoiceData['invoice_date'] = sehat_date_input($invoiceData['invoice_date']);
+    }
+    $items = collect($items)->map(function ($item) {
+        if (! empty($item['expiry_date'])) {
+            $item['expiry_date'] = sehat_date_input($item['expiry_date']);
+        }
+
+        return $item;
+    })->values()->all();
     if (empty($items)) {
         $items = [[
             'medicine_id' => null,
@@ -196,7 +206,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Invoice date</label>
-                        <input type="text" name="invoice[invoice_date]" class="form-control js-datepicker" value="{{ $invoiceData['invoice_date'] ?? '' }}" autocomplete="off" placeholder="YYYY-MM-DD">
+                        <input type="text" name="invoice[invoice_date]" class="form-control js-datepicker" value="{{ !empty($invoiceData['invoice_date']) ? sehat_date_input($invoiceData['invoice_date']) : '' }}" autocomplete="off" placeholder="DD-MM-YYYY">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Invoice type</label>
@@ -382,7 +392,7 @@
         <input type="number" step="1" min="0" name="items[${idx}][mrp]" class="form-control form-control-sm mt-1 js-amount" data-sehat-amount value="${escapeHtml(data.mrp != null && data.mrp !== '' ? Math.round(Number(data.mrp)) : '')}" placeholder="MRP">
       </td>
       <td><input name="items[${idx}][batch_number]" class="form-control form-control-sm" value="${escapeHtml(data.batch_number || '')}"></td>
-      <td><input type="text" name="items[${idx}][expiry_date]" class="form-control form-control-sm js-datepicker" value="${escapeHtml(data.expiry_date || '')}" autocomplete="off" placeholder="YYYY-MM-DD"></td>
+      <td><input type="text" name="items[${idx}][expiry_date]" class="form-control form-control-sm js-datepicker" value="${escapeHtml(data.expiry_date || '')}" autocomplete="off" placeholder="DD-MM-YYYY"></td>
       <td><input type="number" min="0" name="items[${idx}][quantity]" class="form-control form-control-sm" data-field="quantity" value="${escapeHtml(data.quantity ?? 0)}"></td>
       <td><input type="number" min="0" name="items[${idx}][free_quantity]" class="form-control form-control-sm" value="${escapeHtml(data.free_quantity ?? 0)}"></td>
       <td><input type="number" step="1" min="0" name="items[${idx}][purchase_rate]" class="form-control form-control-sm js-amount" data-sehat-amount data-field="purchase_rate" value="${escapeHtml(data.purchase_rate != null && data.purchase_rate !== '' ? Math.round(Number(data.purchase_rate)) : '')}"></td>
@@ -405,7 +415,7 @@
     if (typeof window.initSehatDatepickers === 'function') {
       window.initSehatDatepickers(tr);
     } else if (window.jQuery && jQuery.fn.datepicker) {
-      jQuery(tr).find('.js-datepicker').datepicker({ format: 'yyyy-mm-dd', autoclose: true });
+      jQuery(tr).find('.js-datepicker').datepicker({ format: 'dd-mm-yyyy', autoclose: true });
     }
     if (window.SehatUI && typeof SehatUI.bindAmountFields === 'function') {
       SehatUI.bindAmountFields(tr);

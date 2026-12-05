@@ -41,6 +41,19 @@
 @endphp
 @php
     $nameAutocomplete = ! $patient && ($isCompany || $isContractor);
+    $fyStartYear = $financialYear ?? \App\Support\FinancialYear::selected();
+    [$fyPeriodStart, $fyPeriodEnd] = \App\Support\FinancialYear::period((int) $fyStartYear);
+    $registrationMinDate = $fyPeriodStart->toDateString();
+    $registrationMaxDate = now()->lt($fyPeriodEnd) ? now()->toDateString() : $fyPeriodEnd->toDateString();
+    if (now()->lt($fyPeriodStart)) {
+        $registrationMaxDate = $registrationMinDate;
+    }
+    $defaultRegistrationRaw = old(
+        'registration_date',
+        $patient?->registration_date
+            ?? (now()->between($fyPeriodStart, $fyPeriodEnd) ? now() : $registrationMaxDate)
+    );
+    $defaultRegistrationDate = sehat_date_input($defaultRegistrationRaw);
 @endphp
 <div class="row g-3" data-patient-form
      data-contractors-url="{{ route('tenant.patients.contractors-by-company') }}"
@@ -166,6 +179,21 @@
             @error('mobile')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
         </div>
     @endunless
+
+    <div class="col-md-3">
+        <label class="form-label">Date <span class="text-danger">*</span></label>
+        <input type="text"
+               name="registration_date"
+               class="form-control js-datepicker @error('registration_date') is-invalid @enderror"
+               value="{{ $defaultRegistrationDate }}"
+               data-sehat-required
+               data-min-date="{{ $registrationMinDate }}"
+               data-max-date="{{ $registrationMaxDate }}"
+               data-patient-registration-date
+               autocomplete="off"
+               placeholder="DD-MM-YYYY">
+        @error('registration_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+    </div>
 
     <div class="col-md-3">
         <label class="form-label">Charges <span class="text-danger">*</span></label>

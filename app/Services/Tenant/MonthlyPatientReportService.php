@@ -84,10 +84,16 @@ class MonthlyPatientReportService
         $patients = $query->get();
 
         $families = $this->groupFamilies($patients);
-        $previousMonthStart = (clone $start)->subMonthNoOverflow()->startOfMonth();
-        $previousMonthEnd = (clone $previousMonthStart)->endOfMonth();
-        $previousMonthDue = $this->previousMonthDueAmount($previousMonthStart, $previousMonthEnd, $companyId, $contractorId);
-        $summary = $this->summarize($patients, $families, $previousMonthDue);
+        // Cumulative outstanding through selected month (capped at today).
+        $asOf = $end->copy()->greaterThan(now()) ? now()->copy()->endOfDay() : $end->copy();
+        $dueTillNow = $this->dueAmountTillNow($asOf, $companyId, $contractorId);
+        // Previous due = outstanding before the selected period (excludes current month).
+        $previousDue = $this->dueAmountTillNow(
+            $start->copy()->subDay()->endOfDay(),
+            $companyId,
+            $contractorId
+        );
+        $summary = $this->summarize($patients, $families, $dueTillNow, $previousDue);
 
         $companies = Company::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
         $contractorsQuery = Contractor::query()->where('status', 'active')->orderBy('name');
@@ -103,7 +109,6 @@ class MonthlyPatientReportService
             'financial_year' => $financialYear,
             'financial_year_label' => FinancialYear::label($financialYear),
             'month_label' => $start->format('F Y'),
-            'previous_month_label' => $previousMonthStart->format('F Y'),
             'company_id' => $companyId,
             'contractor_id' => $contractorId,
             'payment' => $payment,
@@ -120,26 +125,22 @@ class MonthlyPatientReportService
     }
 
     /**
-     * Outstanding unpaid charges from the previous calendar month only.
+     * Cumulative outstanding balance for patients registered on/before $asOf (FY-scoped).
      */
-    protected function previousMonthDueAmount(
-        Carbon $start,
-        Carbon $end,
+    protected function dueAmountTillNow(
+        Carbon $asOf,
         ?int $companyId,
         ?int $contractorId
     ): float {
         $query = Patient::query()
-            ->where(function ($builder) use ($start, $end) {
-                $builder->whereBetween('registration_date', [$start->toDateString(), $end->toDateString()])
-                    ->orWhere(function ($inner) use ($start, $end) {
+            ->where(function ($builder) use ($asOf) {
+                $builder->whereDate('registration_date', '<=', $asOf->toDateString())
+                    ->orWhere(function ($inner) use ($asOf) {
                         $inner->whereNull('registration_date')
-                            ->whereBetween('created_at', [$start, $end]);
+                            ->where('created_at', '<=', $asOf->copy()->endOfDay());
                     });
             })
-            ->where(function ($builder) {
-                $builder->whereNull('payment_status')
-                    ->orWhere('payment_status', '!=', 'paid');
-            });
+            ->where('outstanding_balance', '>', 0);
 
         if ($companyId) {
             $query->where('company_id', $companyId);
@@ -149,7 +150,7 @@ class MonthlyPatientReportService
             $query->where('contractor_id', $contractorId);
         }
 
-        return round((float) $query->sum('charges'), 2);
+        return round((float) $query->sum('outstanding_balance'), 2);
     }
 
     /**
@@ -213,8 +214,12 @@ class MonthlyPatientReportService
      * @param  Collection<int, array<string, mixed>>  $families
      * @return array<string, float|int>
      */
-    protected function summarize(Collection $patients, Collection $families, float $previousMonthDue): array
-    {
+    protected function summarize(
+        Collection $patients,
+        Collection $families,
+        float $dueTillNow,
+        float $previousDue = 0.0
+    ): array {
         $totalCharges = (float) $patients->sum(fn (Patient $p) => (float) ($p->charges ?? 0));
         $totalReceived = (float) $patients
             ->filter(fn (Patient $p) => ($p->payment_status ?? '') === 'paid')
@@ -228,8 +233,10 @@ class MonthlyPatientReportService
             'families' => $families->count(),
             'total_charges' => round($totalCharges, 2),
             'total_received' => round($totalReceived, 2),
-            // Due amount shown on report = previous month unpaid only
-            'total_pending' => round($previousMonthDue, 2),
+            // Cumulative outstanding till now (includes selected period)
+            'total_pending' => round($dueTillNow, 2),
+            // Outstanding before selected period only
+            'previous_due' => round($previousDue, 2),
             'current_month_pending' => round($currentMonthPending, 2),
             'paid_patients' => $patients->where('payment_status', 'paid')->count(),
             'unpaid_patients' => $patients->filter(fn (Patient $p) => ($p->payment_status ?? '') !== 'paid')->count(),

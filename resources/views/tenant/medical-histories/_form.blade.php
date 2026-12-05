@@ -15,7 +15,7 @@
     </div>
     <div class="col-md-4">
         <label class="form-label">Visit date <span class="text-danger">*</span></label>
-        <input type="text" name="visit_date" class="form-control js-datepicker @error('visit_date') is-invalid @enderror" value="{{ old('visit_date', optional($history?->visit_date)->format('Y-m-d') ?? date('Y-m-d')) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+        <input type="text" name="visit_date" class="form-control js-datepicker @error('visit_date') is-invalid @enderror" value="{{ sehat_date_input(old('visit_date', $history?->visit_date)) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
         @error('visit_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-8">

@@ -23,6 +23,7 @@ class PaymentService
      *
      * @param  array{
      *   payment_date:string,
+     *   coverage_month?:string|null,
      *   source_type:string,
      *   patient_id?:int|null,
      *   company_id?:int|null,
@@ -51,9 +52,14 @@ class PaymentService
 
             $allocations = $this->normalizeAllocations($data, $amount);
 
+            $coverageMonth = in_array($source, ['company', 'contractor'], true)
+                ? ($data['coverage_month'] ?? null)
+                : null;
+
             $payment = Payment::create([
                 'payment_number' => CodeGenerator::paymentNumber(),
                 'payment_date' => $data['payment_date'],
+                'coverage_month' => $coverageMonth,
                 'source_type' => $source,
                 'patient_id' => $data['patient_id'] ?? null,
                 'company_id' => $data['company_id'] ?? null,

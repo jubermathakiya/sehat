@@ -23,8 +23,8 @@
                         <option value="{{ $supplier->id }}" @selected((string) request('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>
                     @endforeach
                 </select>
-                <input type="text" name="from" value="{{ request('from') }}" class="form-control js-datepicker" placeholder="From" autocomplete="off">
-                <input type="text" name="to" value="{{ request('to') }}" class="form-control js-datepicker" placeholder="To" autocomplete="off">
+                <input type="text" name="from" value="{{ request('from') ? sehat_date(request('from')) : '' }}" class="form-control js-datepicker" placeholder="From" autocomplete="off">
+                <input type="text" name="to" value="{{ request('to') ? sehat_date(request('to')) : '' }}" class="form-control js-datepicker" placeholder="To" autocomplete="off">
                 <button type="submit" class="btn btn-sehat-outline">Search</button>
                 <button type="button" class="btn btn-sehat-ghost" data-sehat-filter-reset>Reset</button>
             </form>

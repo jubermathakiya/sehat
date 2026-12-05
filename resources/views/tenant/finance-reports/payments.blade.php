@@ -6,7 +6,7 @@
     <div class="sehat-list-toolbar">
         <div class="sehat-list-heading">
             <h1 class="page-title">Payment History</h1>
-            <p class="sehat-page-subtitle mb-0">Total ₹{{ number_format($total, 2) }} · {{ $from }} to {{ $to }}</p>
+            <p class="sehat-page-subtitle mb-0">Total ₹{{ number_format($total, 2) }} · {{ sehat_date($from) }} to {{ sehat_date($to) }}</p>
         </div>
         <div class="sehat-list-controls">
             <form class="sehat-list-filters" method="GET" data-sehat-filter id="reportFilter" data-sehat-daterange data-from="[name=from]" data-to="[name=to]">

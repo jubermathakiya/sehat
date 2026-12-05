@@ -1,7 +1,7 @@
 <div class="row g-3">
     <div class="col-md-6">
         <label class="form-label">Visit date <span class="text-danger">*</span></label>
-        <input type="text" name="visit_date" class="form-control js-datepicker" value="{{ date('Y-m-d') }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+        <input type="text" name="visit_date" class="form-control js-datepicker" value="{{ sehat_date_input() }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
     </div>
     <div class="col-12">
         <label class="form-label">Diagnosis</label>

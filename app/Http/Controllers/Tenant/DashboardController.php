@@ -27,8 +27,6 @@ class DashboardController extends Controller
             'month_label' => $monthInYear ? $from->format('M Y') : null,
         ];
 
-        $recentPatients = Patient::latest()->take(8)->get();
-
-        return view('tenant.dashboard.index', compact('stats', 'recentPatients'));
+        return view('tenant.dashboard.index', compact('stats'));
     }
 }

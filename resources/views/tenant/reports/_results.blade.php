@@ -44,11 +44,6 @@
             <div class="sehat-stat-value">{{ $summary['patients'] ?? 0 }}</div>
         </div>
         <div class="sehat-stat-card">
-            <div class="sehat-stat-icon navy"><i class="bi bi-house-heart"></i></div>
-            <div class="sehat-stat-label">Total families</div>
-            <div class="sehat-stat-value">{{ $summary['families'] ?? 0 }}</div>
-        </div>
-        <div class="sehat-stat-card">
             <div class="sehat-stat-icon orange"><i class="bi bi-currency-rupee"></i></div>
             <div class="sehat-stat-label">Total amount</div>
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 2) }}</div>
@@ -59,8 +54,13 @@
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_received'] ?? 0), 2) }}</div>
         </div>
         <div class="sehat-stat-card">
+            <div class="sehat-stat-icon danger"><i class="bi bi-exclamation-circle"></i></div>
+            <div class="sehat-stat-label">Current month pending</div>
+            <div class="sehat-stat-value">₹{{ number_format((float) ($summary['current_month_pending'] ?? 0), 2) }}</div>
+        </div>
+        <div class="sehat-stat-card">
             <div class="sehat-stat-icon danger"><i class="bi bi-hourglass-split"></i></div>
-            <div class="sehat-stat-label">Due amount{{ !empty($previous_month_label) ? ' ('.$previous_month_label.')' : '' }}</div>
+            <div class="sehat-stat-label">Due amount (till now)</div>
             <div class="sehat-stat-value">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 2) }}</div>
         </div>
     </div>
@@ -76,11 +76,11 @@
             <thead>
                 <tr>
                     <th class="text-start">Patient</th>
-                    <th class="text-center">Charges</th>
                     <th class="text-start">Company / Contractor / Address</th>
                     <th class="text-center">Mobile</th>
                     <th class="text-center">Payment status</th>
                     <th class="text-center">Payment type</th>
+                    <th class="text-center">Charges</th>
                     <th class="text-center">Received</th>
                     <th class="text-center">Due</th>
                 </tr>
@@ -96,13 +96,6 @@
                 <tr>
                     <td class="text-start">
                         <a href="{{ route('tenant.patients.show', $patient) }}" class="sehat-link-strong">{{ $patient->name }}</a>
-                    </td>
-                    <td class="text-center">
-                        @if($patient->charges !== null && $patient->charges !== '')
-                            ₹{{ number_format($charges, 0) }}
-                        @else
-                            —
-                        @endif
                     </td>
                     <td class="text-start">
                         <div class="fw-semibold">
@@ -124,6 +117,13 @@
                     <td class="text-center">{{ $patient->mobile ?: '—' }}</td>
                     <td class="text-center">@include('partials.sehat-status-badge', ['status' => $patient->payment_status ?: ($patient->isLocal() ? 'paid' : 'unpaid')])</td>
                     <td class="text-center">{{ $patient->paymentTypeLabel() ?: '—' }}</td>
+                    <td class="text-center">
+                        @if($patient->charges !== null && $patient->charges !== '')
+                            ₹{{ number_format($charges, 0) }}
+                        @else
+                            —
+                        @endif
+                    </td>
                     <td class="text-center">₹{{ number_format($received, 0) }}</td>
                     <td class="text-center {{ $pending > 0 ? 'text-danger fw-semibold' : '' }}">₹{{ number_format($pending, 0) }}</td>
                 </tr>
@@ -137,10 +137,10 @@
                 <tfoot>
                     <tr class="fw-semibold">
                         <td class="text-start">Totals</td>
-                        <td class="text-center">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 0) }}</td>
                         <td colspan="4"></td>
+                        <td class="text-center">₹{{ number_format((float) ($summary['total_charges'] ?? 0), 0) }}</td>
                         <td class="text-center">₹{{ number_format((float) ($summary['total_received'] ?? 0), 0) }}</td>
-                        <td class="text-center text-danger">₹{{ number_format((float) ($summary['total_pending'] ?? 0), 0) }}</td>
+                        <td class="text-center text-danger">₹{{ number_format((float) ($summary['current_month_pending'] ?? 0), 0) }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -181,9 +181,9 @@
                     <thead>
                         <tr>
                             <th class="text-start">Patient</th>
-                            <th class="text-center">Charges</th>
                             <th class="text-center">Payment status</th>
                             <th class="text-center">Payment type</th>
+                            <th class="text-center">Charges</th>
                             <th class="text-center">Received</th>
                             <th class="text-center">Due</th>
                         </tr>
@@ -205,9 +205,9 @@
                                     <span class="sehat-chip">{{ $member->relationLabel() }}</span>
                                 @endif
                             </td>
-                            <td class="text-center">₹{{ number_format($charges, 0) }}</td>
                             <td class="text-center">@include('partials.sehat-status-badge', ['status' => $member->payment_status ?: 'unpaid'])</td>
                             <td class="text-center">{{ $member->paymentTypeLabel() ?: '—' }}</td>
+                            <td class="text-center">₹{{ number_format($charges, 0) }}</td>
                             <td class="text-center">₹{{ number_format($received, 0) }}</td>
                             <td class="text-center {{ $pending > 0 ? 'text-danger fw-semibold' : '' }}">₹{{ number_format($pending, 0) }}</td>
                         </tr>

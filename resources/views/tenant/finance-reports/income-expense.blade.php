@@ -5,7 +5,7 @@
 <div class="sehat-list-toolbar mb-3">
     <div class="sehat-list-heading">
         <h1 class="page-title">Income vs Expense</h1>
-        <p class="sehat-page-subtitle mb-0">{{ $from }} to {{ $to }}</p>
+        <p class="sehat-page-subtitle mb-0">{{ sehat_date($from) }} to {{ sehat_date($to) }}</p>
     </div>
     <div class="sehat-list-controls">
         <form class="sehat-list-filters" method="GET" data-sehat-daterange data-from="[name=from]" data-to="[name=to]">

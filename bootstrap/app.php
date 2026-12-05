@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\IdentifyTenant;
+use App\Http\Middleware\NormalizeDateInputs;
 use App\Http\Middleware\PrepareTenantConnection;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [
+            NormalizeDateInputs::class,
+        ]);
+
         $middleware->alias([
             'superadmin' => EnsureSuperAdmin::class,
             'tenant.prepare' => PrepareTenantConnection::class,

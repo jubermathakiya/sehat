@@ -12,7 +12,7 @@
         <h1 class="page-title mb-1">{{ $purchase->invoice_number ?: 'Draft #'.$purchase->id }}</h1>
         <p class="text-muted mb-0">
             {{ $purchase->supplier?->name ?: 'No supplier' }}
-            · {{ optional($purchase->invoice_date)->format('d M Y') ?: 'No date' }}
+            · {{ optional($purchase->invoice_date)->format('d-m-Y') ?: 'No date' }}
             · @include('partials.sehat-status-badge', ['status' => $purchase->status])
             · @include('partials.sehat-status-badge', ['status' => $purchase->payment_status ?: 'unpaid'])
         </p>
@@ -47,7 +47,7 @@
                 </div>
                 <div class="col-md-4">
                     <div class="text-muted small">Invoice date</div>
-                    <div>{{ optional($purchase->invoice_date)->format('d M Y') ?: '—' }}</div>
+                    <div>{{ optional($purchase->invoice_date)->format('d-m-Y') ?: '—' }}</div>
                 </div>
                 <div class="col-md-4">
                     <div class="text-muted small">Type</div>
@@ -68,7 +68,7 @@
                 @if($purchase->confirmed_at)
                 <div class="col-md-4">
                     <div class="text-muted small">Confirmed</div>
-                    <div>{{ $purchase->confirmed_at->format('d M Y H:i') }}</div>
+                    <div>{{ $purchase->confirmed_at->format('d-m-Y H:i') }}</div>
                 </div>
                 @endif
                 @if($purchase->notes)
@@ -138,7 +138,7 @@
                     <tbody>
                         @foreach($purchase->payments as $payment)
                             <tr>
-                                <td>{{ optional($payment->payment_date)->format('d M Y') }}</td>
+                                <td>{{ optional($payment->payment_date)->format('d-m-Y') }}</td>
                                 <td>₹{{ number_format((float) $payment->amount, 2) }}</td>
                                 <td>{{ str_replace('_', ' ', $payment->payment_mode) }}</td>
                                 <td>{{ $payment->reference_number ?: '—' }}</td>

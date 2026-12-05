@@ -113,7 +113,7 @@
                                         {{ $purchase->invoice_number ?: '#'.$purchase->id }}
                                     </a>
                                 </td>
-                                <td>{{ optional($purchase->invoice_date)->format('d M Y') ?: '—' }}</td>
+                                <td>{{ optional($purchase->invoice_date)->format('d-m-Y') ?: '—' }}</td>
                                 <td>{{ $purchase->supplier?->name ?: '—' }}</td>
                                 <td>₹{{ number_format((float) $purchase->grand_total, 2) }}</td>
                                 <td>@include('partials.sehat-status-badge', ['status' => $purchase->payment_status ?: 'unpaid'])</td>

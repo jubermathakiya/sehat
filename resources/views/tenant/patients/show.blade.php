@@ -62,6 +62,10 @@
                             <div>{{ $patient->registrationModeLabel() }}</div>
                         </div>
                         <div class="col-md-4">
+                            <div class="text-muted small">Date</div>
+                            <div>{{ optional($patient->registration_date)->format('d-m-Y') ?: '—' }}</div>
+                        </div>
+                        <div class="col-md-4">
                             <div class="text-muted small">Company</div>
                             <div>{{ $patient->company?->name ?: '—' }}</div>
                         </div>
@@ -196,7 +200,7 @@
                     @forelse($patient->medicalHistories as $h)
                         <div class="sehat-visit-item">
                             <div class="d-flex justify-content-between gap-2 flex-wrap">
-                                <strong>{{ $h->visit_date->format('d M Y') }}</strong>
+                                <strong>{{ $h->visit_date->format('d-m-Y') }}</strong>
                             </div>
                             <div class="mt-1">{{ $h->diagnosis ?: 'No diagnosis recorded' }}</div>
                             @if($h->treatment_details)

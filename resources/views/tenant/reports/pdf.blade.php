@@ -156,8 +156,8 @@
             margin-bottom: 18px;
         }
         .payment-summary td {
-            width: 50%;
-            padding: 14px 16px;
+            width: 33.33%;
+            padding: 12px 12px;
             vertical-align: top;
             border: 1px solid #E2E8F0;
             background: transparent;
@@ -168,19 +168,23 @@
         .payment-summary .due-cell {
             border-left: 3px solid #B91C1C;
         }
+        .payment-summary .total-due-cell {
+            border-left: 3px solid #B45309;
+        }
         .pay-label {
-            font-size: 9.5px;
+            font-size: 9px;
             text-transform: uppercase;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.5px;
             color: #64748B;
         }
         .pay-value {
-            font-size: 20px;
+            font-size: 17px;
             font-weight: 700;
             margin-top: 5px;
         }
         .pay-value.total { color: #0D9488; }
         .pay-value.due { color: #B91C1C; }
+        .pay-value.total-due { color: #B45309; }
         .pay-hint {
             font-size: 10px;
             color: #64748B;
@@ -302,7 +306,7 @@
             </td>
             <td class="doc-title-block" style="width:42%;">
                 <div class="doc-type">Monthly Patient Report</div>
-                <div class="doc-ref">Generated {{ $generatedAt->format('d M Y, h:i A') }}</div>
+                <div class="doc-ref">Generated {{ $generatedAt->format('d-m-Y, h:i A') }}</div>
             </td>
         </tr>
     </table>
@@ -329,22 +333,31 @@
         </tr>
     </table>
 
-    @if(!empty($company) || !empty($contractor))
+    @if(!empty($company) || !empty($contractor?->name))
         <table class="scope-table">
             <tr>
-                <td>
-                    <div class="scope-label">Company</div>
-                    <div class="scope-value">{{ $company->name ?? '—' }}</div>
-                </td>
-                <td>
-                    <div class="scope-label">Contractor</div>
-                    <div class="scope-value">{{ $contractor->name ?? '—' }}</div>
-                </td>
+                @if(!empty($company))
+                    <td @if(empty($contractor?->name)) style="width:100%;" @endif>
+                        <div class="scope-label">Company</div>
+                        <div class="scope-value">{{ $company->name }}</div>
+                    </td>
+                @endif
+                @if(!empty($contractor?->name))
+                    <td @if(empty($company)) style="width:100%;" @endif>
+                        <div class="scope-label">Contractor</div>
+                        <div class="scope-value">{{ $contractor->name }}</div>
+                    </td>
+                @endif
             </tr>
         </table>
     @endif
 
-    {{-- Payment summary: Total (current month) + Due (previous month only) --}}
+    @php
+        $previousDue = (float) ($summary['previous_due'] ?? 0);
+        $currentDue = (float) ($summary['current_month_pending'] ?? 0);
+        $totalDue = $previousDue + $currentDue;
+    @endphp
+    {{-- Payment summary: charges, previous due, total due --}}
     <div class="section-title">Payment Summary</div>
     <table class="payment-summary">
         <tr>
@@ -354,9 +367,14 @@
                 <div class="pay-hint">Sum of patient charges for {{ $month_label }}</div>
             </td>
             <td class="due-cell">
-                <div class="pay-label">Due Amount (Pending)</div>
-                <div class="pay-value due">Rs. {{ number_format((float) $summary['total_pending'], 2) }}</div>
-                <div class="pay-hint">Outstanding unpaid from {{ $previous_month_label ?? 'previous month' }} only</div>
+                <div class="pay-label">Previous Due Amount</div>
+                <div class="pay-value due">Rs. {{ number_format($previousDue, 2) }}</div>
+                <div class="pay-hint">Outstanding before {{ $month_label }}</div>
+            </td>
+            <td class="total-due-cell">
+                <div class="pay-label">Total Due Amount</div>
+                <div class="pay-value total-due">Rs. {{ number_format($totalDue, 2) }}</div>
+                <div class="pay-hint">Previous due + current period due</div>
             </td>
         </tr>
     </table>
@@ -366,33 +384,42 @@
     <table class="data">
         <thead>
             <tr>
-                <th style="width:42px;">#</th>
+                <th style="width:36px;">#</th>
                 <th>Patient Name</th>
-                <th class="text-right" style="width:120px;">Charges (Rs.)</th>
+                <th style="width:110px;">Mobile</th>
+                <th style="width:100px;">Payment Status</th>
+                <th class="text-right" style="width:110px;">Charges (Rs.)</th>
             </tr>
         </thead>
         <tbody>
         @forelse($patients as $index => $patient)
+            @php
+                $statusKey = $patient->payment_status ?: ($patient->isLocal() ? 'paid' : 'unpaid');
+                $statusLabel = $patient->paymentStatusLabel() ?: ucfirst($statusKey);
+                $isPaid = $statusKey === 'paid';
+            @endphp
             <tr class="{{ $index % 2 === 1 ? 'alt' : '' }}">
                 <td>{{ $index + 1 }}</td>
                 <td>{{ $patient->name }}</td>
+                <td>{{ $patient->mobile ?: '—' }}</td>
+                <td style="color:{{ $isPaid ? '#0D9488' : '#B91C1C' }}; font-weight:600;">{{ $statusLabel }}</td>
                 <td class="text-right">{{ number_format((float) ($patient->charges ?? 0), 2) }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="3" class="empty-row">No patients found for the selected filters.</td>
+                <td colspan="5" class="empty-row">No patients found for the selected filters.</td>
             </tr>
         @endforelse
         </tbody>
         @if($patients->isNotEmpty())
             <tfoot>
                 <tr>
-                    <td colspan="2" class="text-right">Total Amount</td>
+                    <td colspan="4" class="text-right">Total Amount</td>
                     <td class="text-right">{{ number_format((float) $summary['total_charges'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td colspan="2" class="text-right">Due Amount ({{ $previous_month_label ?? 'Prev. Month' }})</td>
-                    <td class="text-right" style="color:#B91C1C;">{{ number_format((float) $summary['total_pending'], 2) }}</td>
+                    <td colspan="4" class="text-right">Due Amount (Current Period)</td>
+                    <td class="text-right" style="color:#B91C1C;">{{ number_format((float) ($summary['current_month_pending'] ?? 0), 2) }}</td>
                 </tr>
             </tfoot>
         @endif

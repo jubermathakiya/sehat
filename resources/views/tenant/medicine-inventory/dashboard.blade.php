@@ -10,8 +10,8 @@
         </div>
         <div class="sehat-list-controls">
             <form class="sehat-list-filters" method="GET" data-sehat-filter id="inventoryDashFilter" data-sehat-daterange data-from="[name=from]" data-to="[name=to]">
-                <input type="text" name="from" value="{{ $from }}" class="form-control js-datepicker" placeholder="From" autocomplete="off">
-                <input type="text" name="to" value="{{ $to }}" class="form-control js-datepicker" placeholder="To" autocomplete="off">
+                <input type="text" name="from" value="{{ $from ? sehat_date($from) : '' }}" class="form-control js-datepicker" placeholder="From" autocomplete="off">
+                <input type="text" name="to" value="{{ $to ? sehat_date($to) : '' }}" class="form-control js-datepicker" placeholder="To" autocomplete="off">
                 <select name="supplier_id" class="form-select js-select2" data-placeholder="All suppliers" data-allow-clear="true">
                     <option value="">All suppliers</option>
                     @foreach($suppliers as $supplier)

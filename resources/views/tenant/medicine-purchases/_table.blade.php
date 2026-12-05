@@ -19,7 +19,7 @@
                         {{ $purchase->invoice_number ?: 'Draft #'.$purchase->id }}
                     </a>
                 </td>
-                <td>{{ optional($purchase->invoice_date)->format('d M Y') ?: '—' }}</td>
+                <td>{{ optional($purchase->invoice_date)->format('d-m-Y') ?: '—' }}</td>
                 <td>{{ $purchase->supplier?->name ?: '—' }}</td>
                 <td>₹{{ number_format((float) $purchase->grand_total, 2) }}</td>
                 <td>

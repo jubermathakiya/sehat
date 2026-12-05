@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     @include('partials.sehat-vendor-styles')
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=61" rel="stylesheet">
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=62" rel="stylesheet">
     @stack('styles')
 </head>
 <body>
@@ -28,7 +28,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('partials.sehat-vendor-scripts')
-<script src="{{ asset('assets/js/sehat-app.js') }}?v=16"></script>
+<script src="{{ asset('assets/js/sehat-app.js') }}?v=43"></script>
 @stack('scripts')
 </body>
 </html>

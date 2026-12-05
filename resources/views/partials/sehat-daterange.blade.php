@@ -1,6 +1,8 @@
 @php
-    $fromValue = $from ?? request('from', '');
-    $toValue = $to ?? request('to', '');
+    $fromRaw = $from ?? request('from', '');
+    $toRaw = $to ?? request('to', '');
+    $fromValue = $fromRaw !== '' && $fromRaw !== null ? sehat_date($fromRaw) : '';
+    $toValue = $toRaw !== '' && $toRaw !== null ? sehat_date($toRaw) : '';
     $fromName = $fromName ?? 'from';
     $toName = $toName ?? 'to';
     $placeholder = $placeholder ?? 'Date range';

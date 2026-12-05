@@ -207,7 +207,7 @@ class MedicineSupplierController extends Controller
         $data = $request->validate([
             'payment_date' => ['required', 'date'],
             'amount' => ['required', IntegerAmount::required(1)],
-            'payment_mode' => ['required', Rule::in(['cash', 'bank_transfer', 'upi', 'cheque'])],
+            'payment_mode' => ['required', Rule::in(['cash', 'bank_transfer', 'cheque', 'online'])],
             'reference_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'medicine_purchase_id' => [

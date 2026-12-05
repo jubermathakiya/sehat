@@ -5,7 +5,7 @@
 <div class="row g-3">
     <div class="col-md-4">
         <label class="form-label">Expense date <span class="text-danger">*</span></label>
-        <input type="text" name="expense_date" class="form-control js-datepicker" value="{{ old('expense_date', optional($expense?->expense_date)->toDateString() ?? now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+        <input type="text" name="expense_date" class="form-control js-datepicker" value="{{ sehat_date_input(old('expense_date', $expense?->expense_date)) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
     </div>
     <div class="col-md-4">
         <label class="form-label">Category</label>

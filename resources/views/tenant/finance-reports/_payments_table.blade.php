@@ -13,7 +13,7 @@
         <tbody>
         @forelse($rows as $payment)
             <tr>
-                <td class="text-center">{{ $payment->payment_date?->format('d M Y') }}</td>
+                <td class="text-center">{{ $payment->payment_date?->format('d-m-Y') }}</td>
                 <td class="text-start">
                     <a href="{{ route('tenant.payments.show', $payment) }}" class="sehat-link-strong">{{ $payment->payment_number }}</a>
                 </td>

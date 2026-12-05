@@ -11,7 +11,6 @@ class Expense extends TenantModel
 
     public const PAYMENT_MODES = [
         'cash' => 'Cash',
-        'upi' => 'UPI',
         'bank_transfer' => 'Bank transfer',
         'cheque' => 'Cheque',
         'online' => 'Online',

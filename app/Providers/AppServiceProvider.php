@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Rules\IntegerAmount;
 use App\Support\Amount;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +17,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $helpers = app_path('Support/helpers.php');
+        if (is_file($helpers)) {
+            require_once $helpers;
+        }
     }
 
     /**
@@ -29,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
 
         // App UI is Bootstrap; Laravel defaults to Tailwind pagination markup.
         Paginator::useBootstrapFive();
+
+        // System-wide display format: dd-mm-yyyy
+        Blade::directive('sehatDate', function ($expression) {
+            return "<?php echo \\App\\Support\\SehatDate::format($expression); ?>";
+        });
+        Blade::directive('sehatDateTime', function ($expression) {
+            return "<?php echo \\App\\Support\\SehatDate::format($expression, \\App\\Support\\SehatDate::DISPLAY_DATETIME); ?>";
+        });
+        Blade::directive('sehatDateInput', function ($expression) {
+            return "<?php echo \\App\\Support\\SehatDate::input($expression); ?>";
+        });
 
         // Global reusable amount rule: integer_amount / integer_amount:min,max
         Validator::extend('integer_amount', function (string $attribute, mixed $value, array $parameters) {

@@ -31,7 +31,7 @@ class FinancialYear
     {
         [$start, $end] = self::period($startYear);
 
-        return $start->format('j M Y').' – '.$end->format('j M Y');
+        return $start->format(SehatDate::DISPLAY).' – '.$end->format(SehatDate::DISPLAY);
     }
 
     /**

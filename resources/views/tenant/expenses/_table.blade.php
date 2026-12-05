@@ -17,7 +17,7 @@
                 <td class="text-start">
                     <span class="sehat-link-strong">{{ $expense->expense_number }}</span>
                 </td>
-                <td class="text-center">{{ $expense->expense_date?->format('d M Y') }}</td>
+                <td class="text-center">{{ $expense->expense_date?->format('d-m-Y') }}</td>
                 <td class="text-start">
                     <div class="fw-semibold">{{ $expense->title }}</div>
                     @if($expense->payee_name)

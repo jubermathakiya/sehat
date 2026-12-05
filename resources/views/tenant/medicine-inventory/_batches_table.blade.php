@@ -22,7 +22,7 @@
                 <td class="fw-semibold">{{ $batch->medicine?->name ?: '—' }}</td>
                 <td>{{ $batch->batch_number ?: '—' }}</td>
                 <td>
-                    {{ optional($batch->expiry_date)->format('d M Y') ?: '—' }}
+                    {{ optional($batch->expiry_date)->format('d-m-Y') ?: '—' }}
                     @if($expired)
                         <span class="badge text-bg-danger ms-1">Expired</span>
                     @elseif($soon)

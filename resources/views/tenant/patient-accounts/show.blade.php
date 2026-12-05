@@ -50,7 +50,7 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label">Date <span class="text-danger">*</span></label>
-                        <input type="text" name="payment_date" class="form-control js-datepicker" value="{{ now()->toDateString() }}" data-sehat-required autocomplete="off">
+                        <input type="text" name="payment_date" class="form-control js-datepicker" value="{{ sehat_date_input() }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Amount <span class="text-danger">*</span></label>
@@ -93,7 +93,7 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label">Date <span class="text-danger">*</span></label>
-                        <input type="text" name="entry_date" class="form-control js-datepicker" value="{{ now()->toDateString() }}" data-sehat-required autocomplete="off">
+                        <input type="text" name="entry_date" class="form-control js-datepicker" value="{{ sehat_date_input() }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Type <span class="text-danger">*</span></label>

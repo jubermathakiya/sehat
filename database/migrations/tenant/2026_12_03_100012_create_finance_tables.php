@@ -40,7 +40,7 @@ return new class extends Migration
                 $table->foreignId('expense_category_id')->nullable()->constrained('expense_categories')->nullOnDelete();
                 $table->string('title');
                 $table->decimal('amount', 14, 2);
-                $table->enum('payment_mode', ['cash', 'bank_transfer', 'upi', 'cheque', 'online'])->default('cash');
+                $table->enum('payment_mode', ['cash', 'bank_transfer', 'cheque', 'online'])->default('cash');
                 $table->string('payee_name')->nullable();
                 $table->string('reference_number')->nullable();
                 $table->text('notes')->nullable();
@@ -64,7 +64,7 @@ return new class extends Migration
                 $table->string('payer_name')->nullable();
                 $table->decimal('amount', 14, 2);
                 $table->decimal('allocated_amount', 14, 2)->default(0);
-                $table->enum('payment_mode', ['cash', 'bank_transfer', 'upi', 'cheque', 'online'])->default('cash');
+                $table->enum('payment_mode', ['cash', 'bank_transfer', 'cheque', 'online'])->default('cash');
                 $table->string('reference_number')->nullable();
                 $table->text('notes')->nullable();
                 $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

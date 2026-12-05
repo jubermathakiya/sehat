@@ -3,7 +3,7 @@
 @section('page_title', $prescription->prescription_no)
 @section('content')
 <div class="d-flex justify-content-between mb-4"><div><h1 class="page-title mb-1">{{ $prescription->prescription_no }}</h1>
-<p class="text-muted mb-0">{{ $prescription->patient?->name }} · {{ $prescription->prescribed_date->format('d M Y') }}</p></div>
+<p class="text-muted mb-0">{{ $prescription->patient?->name }} · {{ $prescription->prescribed_date->format('d-m-Y') }}</p></div>
 <a href="{{ route('tenant.prescriptions.pdf',$prescription) }}" class="btn btn-sehat-primary">Download PDF</a></div>
 <div class="sehat-card">
 <p><strong>Diagnosis:</strong> {{ $prescription->diagnosis ?: '—' }}</p>

@@ -5,7 +5,7 @@
 <div class="sehat-page-header">
     <div>
         <h1 class="page-title">{{ $customer->clinic_name }}</h1>
-        <p class="sehat-page-subtitle mb-0">Tenant <code>{{ $customer->tenant_code }}</code> · {{ $customer->doctor_name }}</p>
+        <p class="sehat-page-subtitle mb-0">Tenant <code>{{ $customer->tenant_code }}</code> Â· {{ $customer->doctor_name }}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('superadmin.customers.edit',$customer) }}" class="btn btn-sehat-outline">Edit</a>
@@ -22,7 +22,7 @@
                 <div class="col-md-6"><div class="text-muted small">Username</div><div>{{ $customer->username }}</div></div>
                 <div class="col-md-6"><div class="text-muted small">Status</div><div>@include('partials.sehat-status-badge', ['status' => $customer->account_status])</div></div>
                 <div class="col-md-6"><div class="text-muted small">Plan</div><div>{{ $customer->plan?->name }} ({{ $customer->billing_cycle }})</div></div>
-                <div class="col-md-6"><div class="text-muted small">Expiry</div><div>{{ optional($customer->subscription_expiry_date)->format('d M Y') }} · Grace {{ $customer->grace_period_days }}d</div></div>
+                <div class="col-md-6"><div class="text-muted small">Expiry</div><div>{{ optional($customer->subscription_expiry_date)->format('d-m-Y') }} Â· Grace {{ $customer->grace_period_days }}d</div></div>
                 <div class="col-12"><div class="text-muted small">Address</div><div>{{ $customer->address }} {{ $customer->city }} {{ $customer->state }} {{ $customer->country }}</div></div>
             </div>
         </div>
@@ -36,8 +36,8 @@
                         <tr>
                             <td>{{ $sub->plan?->name }}</td>
                             <td>{{ $sub->billing_cycle }}</td>
-                            <td>{{ optional($sub->start_date)->format('d M Y') }}</td>
-                            <td>{{ optional($sub->expiry_date)->format('d M Y') }}</td>
+                            <td>{{ optional($sub->start_date)->format('d-m-Y') }}</td>
+                            <td>{{ optional($sub->expiry_date)->format('d-m-Y') }}</td>
                             <td>{{ $sub->status }}</td>
                         </tr>
                     @empty

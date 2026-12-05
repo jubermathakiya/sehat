@@ -19,7 +19,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Payment date <span class="text-danger">*</span></label>
-                            <input type="text" name="payment_date" class="form-control js-datepicker" value="{{ old('payment_date', now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+                            <input type="text" name="payment_date" class="form-control js-datepicker" value="{{ sehat_date_input(old('payment_date', now())) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Amount <span class="text-danger">*</span></label>
@@ -29,9 +29,9 @@
                             <label class="form-label">Mode <span class="text-danger">*</span></label>
                             <select name="payment_mode" class="form-select js-select2" data-sehat-required data-placeholder="Select mode" data-allow-clear="false">
                                 <option value="cash" @selected(old('payment_mode', 'cash') === 'cash')>Cash</option>
-                                <option value="upi" @selected(old('payment_mode') === 'upi')>UPI</option>
                                 <option value="bank_transfer" @selected(old('payment_mode') === 'bank_transfer')>Bank transfer</option>
                                 <option value="cheque" @selected(old('payment_mode') === 'cheque')>Cheque</option>
+                                <option value="online" @selected(old('payment_mode') === 'online')>Online</option>
                             </select>
                         </div>
                         <div class="col-md-6">

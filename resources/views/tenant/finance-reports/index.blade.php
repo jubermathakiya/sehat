@@ -13,6 +13,7 @@
 @php
     $reports = [
         ['route' => 'tenant.finance-reports.income-expense', 'icon' => 'bi-pie-chart', 'title' => 'Income vs Expense', 'desc' => 'Period summary by payment source and expense category'],
+        ['route' => 'tenant.payments.month-clearance', 'icon' => 'bi-calendar3', 'title' => 'Month-wise Clearance', 'desc' => 'Track which company/contractor months are cleared or pending'],
         ['route' => 'tenant.finance-reports.payments', 'icon' => 'bi-wallet2', 'title' => 'Payment History', 'desc' => 'All incoming receipts with source and mode'],
         ['route' => 'tenant.finance-reports.expenses', 'icon' => 'bi-cash-stack', 'title' => 'Expense Report', 'desc' => 'Outgoing payments by category and date'],
         ['route' => 'tenant.finance-reports.patient-outstanding', 'icon' => 'bi-people', 'title' => 'Patient Outstanding', 'desc' => 'Patients with unpaid balances'],

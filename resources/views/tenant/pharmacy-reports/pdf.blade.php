@@ -14,7 +14,7 @@
 <body>
     <h1>{{ $title }}</h1>
     <div class="meta">
-        Generated {{ optional($generatedAt)->format('d M Y H:i') }}
+        Generated {{ optional($generatedAt)->format('d-m-Y H:i') }}
         @if(!empty($filters))
             · Filters: {{ collect($filters)->filter(fn ($v) => $v !== null && $v !== '')->map(fn ($v, $k) => $k.'='.(is_scalar($v) ? $v : json_encode($v)))->implode(', ') }}
         @endif

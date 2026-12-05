@@ -139,7 +139,7 @@ return new class extends Migration
                 $table->foreignId('medicine_purchase_id')->nullable()->constrained('medicine_purchases')->nullOnDelete();
                 $table->date('payment_date');
                 $table->decimal('amount', 14, 2);
-                $table->enum('payment_mode', ['cash', 'bank_transfer', 'upi', 'cheque'])->default('cash');
+                $table->enum('payment_mode', ['cash', 'bank_transfer', 'cheque', 'online'])->default('cash');
                 $table->string('reference_number')->nullable();
                 $table->text('notes')->nullable();
                 $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

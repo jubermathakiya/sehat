@@ -29,7 +29,7 @@
             </div>
             <div class="col-md-6">
                 <label class="form-label">Date <span class="text-danger">*</span></label>
-                <input type="text" name="prescribed_date" class="form-control js-datepicker @error('prescribed_date') is-invalid @enderror" value="{{ old('prescribed_date', date('Y-m-d')) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+                <input type="text" name="prescribed_date" class="form-control js-datepicker @error('prescribed_date') is-invalid @enderror" value="{{ sehat_date_input(old('prescribed_date', now())) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
                 @error('prescribed_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">

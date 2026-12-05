@@ -28,27 +28,24 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate([
-            'tenant_code' => ['required', 'string'],
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
-        $key = 'tenant-login:'.$request->ip().':'.$data['tenant_code'];
+        $key = 'tenant-login:'.$request->ip().':'.strtolower($data['email']);
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['email' => 'Too many login attempts.']);
         }
 
-        $customer = Customer::with('database')
-            ->where('tenant_code', $data['tenant_code'])
-            ->first();
+        $customer = $this->resolveCustomerByEmail($data['email']);
 
         if (! $customer || ! $customer->database || $customer->database->status !== 'ready') {
             RateLimiter::hit($key, 60);
-            throw ValidationException::withMessages(['tenant_code' => 'Invalid clinic code or account not ready.']);
+            throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
         }
 
         if (! $customer->isAccessAllowed() || in_array($customer->account_status, ['suspended', 'inactive', 'failed'], true)) {
-            throw ValidationException::withMessages(['tenant_code' => 'Clinic access is blocked. Contact support.']);
+            throw ValidationException::withMessages(['email' => 'Clinic access is blocked. Contact support.']);
         }
 
         $this->connections->connect($customer);
@@ -92,32 +89,31 @@ class AuthController extends Controller
     public function sendOtp(Request $request)
     {
         $data = $request->validate([
-            'tenant_code' => ['required', 'string'],
             'email' => ['required', 'email'],
         ]);
 
-        $customer = Customer::with('database')->where('tenant_code', $data['tenant_code'])->first();
+        $customer = $this->resolveCustomerByEmail($data['email']);
         if (! $customer || ! $customer->database) {
-            throw ValidationException::withMessages(['tenant_code' => 'Invalid clinic code.']);
+            throw ValidationException::withMessages(['email' => 'Email not found.']);
         }
 
         $this->connections->connect($customer);
         $user = User::where('email', $data['email'])->first();
         if (! $user) {
-            throw ValidationException::withMessages(['email' => 'Email not found for this clinic.']);
+            throw ValidationException::withMessages(['email' => 'Email not found.']);
         }
 
         $otp = (string) random_int(100000, 999999);
-        PasswordOtp::where('email', $data['email'])->where('tenant_code', $data['tenant_code'])->delete();
+        PasswordOtp::where('email', $data['email'])->where('tenant_code', $customer->tenant_code)->delete();
         PasswordOtp::create([
-            'tenant_code' => $data['tenant_code'],
+            'tenant_code' => $customer->tenant_code,
             'email' => $data['email'],
             'otp' => $otp,
             'expires_at' => now()->addMinutes(10),
         ]);
 
         session([
-            'otp_tenant_code' => $data['tenant_code'],
+            'otp_tenant_code' => $customer->tenant_code,
             'otp_email' => $data['email'],
         ]);
 
@@ -167,11 +163,42 @@ class AuthController extends Controller
     public function resendOtp(Request $request)
     {
         $request->merge([
-            'tenant_code' => session('otp_tenant_code'),
             'email' => session('otp_email'),
         ]);
 
         return $this->sendOtp($request);
+    }
+
+    /**
+     * Resolve clinic by central customer email, or by matching a tenant user email.
+     */
+    protected function resolveCustomerByEmail(string $email): ?Customer
+    {
+        $customer = Customer::with('database')
+            ->where('email', $email)
+            ->first();
+
+        if ($customer) {
+            return $customer;
+        }
+
+        $candidates = Customer::with('database')
+            ->whereHas('database', fn ($q) => $q->where('status', 'ready'))
+            ->where('account_status', 'active')
+            ->get();
+
+        foreach ($candidates as $candidate) {
+            try {
+                $this->connections->connect($candidate);
+                if (User::where('email', $email)->exists()) {
+                    return $candidate;
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return null;
     }
 
     public function showResetPassword()

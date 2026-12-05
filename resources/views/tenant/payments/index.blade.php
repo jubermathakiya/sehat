@@ -69,6 +69,9 @@
                     </div>
                 </div>
             </form>
+            <a href="{{ route('tenant.payments.month-clearance') }}" class="btn btn-sehat-ghost">
+                <i class="bi bi-calendar3"></i> Month-wise clearance
+            </a>
             <a href="{{ route('tenant.payments.create') }}" class="btn btn-sehat-primary">
                 <i class="bi bi-plus-lg"></i> Record payment
             </a>

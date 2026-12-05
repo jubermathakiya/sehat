@@ -17,6 +17,63 @@
   var listXhrs = {};
 
   var SehatUI = {
+    /** Display format used by Flatpickr inputs: dd-mm-yyyy */
+    DATE_DISPLAY: 'd-m-Y',
+
+    pad2: function (n) {
+      return String(n).padStart(2, '0');
+    },
+
+    /** Format a Date as dd-mm-yyyy for UI inputs. */
+    formatDisplayDate: function (d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) {
+        return '';
+      }
+      return this.pad2(d.getDate()) + '-' + this.pad2(d.getMonth() + 1) + '-' + d.getFullYear();
+    },
+
+    /** Format a Date as yyyy-mm-dd for comparisons / min-max attrs. */
+    formatStorageDate: function (d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) {
+        return '';
+      }
+      return d.getFullYear() + '-' + this.pad2(d.getMonth() + 1) + '-' + this.pad2(d.getDate());
+    },
+
+    todayDisplay: function () {
+      return this.formatDisplayDate(new Date());
+    },
+
+    todayStorage: function () {
+      return this.formatStorageDate(new Date());
+    },
+
+    /**
+     * Accept system dates: dd-mm-yyyy (preferred), yyyy-mm-dd, or parseable strings.
+     */
+    isValidSehatDate: function (value) {
+      var dateVal = String(value || '').trim();
+      if (!dateVal) {
+        return false;
+      }
+
+      var dmy = dateVal.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+      if (dmy) {
+        var day = parseInt(dmy[1], 10);
+        var month = parseInt(dmy[2], 10);
+        var year = parseInt(dmy[3], 10);
+        var d = new Date(year, month - 1, day);
+        return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+      }
+
+      if (/^\d{4}-\d{2}-\d{2}/.test(dateVal)) {
+        var parsed = Date.parse(dateVal);
+        return !isNaN(parsed);
+      }
+
+      return !isNaN(Date.parse(dateVal));
+    },
+
     init: function (root) {
       var $root = root ? $(root) : $(document);
       this.select2($root);
@@ -233,14 +290,23 @@
           el._flatpickr.destroy();
         }
 
-        var format = el.getAttribute('data-date-format') || 'Y-m-d';
-        flatpickr(el, {
+        var format = el.getAttribute('data-date-format') || 'd-m-Y';
+        var maxDateAttr = el.getAttribute('data-max-date');
+        var minDateAttr = el.getAttribute('data-min-date');
+        var options = {
           dateFormat: format,
           allowInput: true,
           disableMobile: false,
           altInput: !!el.getAttribute('data-alt-format'),
-          altFormat: el.getAttribute('data-alt-format') || 'd M Y',
-        });
+          altFormat: el.getAttribute('data-alt-format') || 'd-m-Y',
+        };
+        if (maxDateAttr) {
+          options.maxDate = maxDateAttr === 'today' ? 'today' : maxDateAttr;
+        }
+        if (minDateAttr) {
+          options.minDate = minDateAttr === 'today' ? 'today' : minDateAttr;
+        }
+        flatpickr(el, options);
       });
 
       $scope.find('[data-sehat-daterange]').each(function () {
@@ -254,7 +320,7 @@
           return;
         }
 
-        var format = wrap.getAttribute('data-date-format') || 'Y-m-d';
+        var format = wrap.getAttribute('data-date-format') || 'd-m-Y';
 
         // Single range picker (preferred) — syncs hidden/visible from + to fields.
         if (rangeInput) {
@@ -611,11 +677,11 @@
         }
       }
 
-      // Basic date check for Flatpickr / text date fields
+      // Date check for Flatpickr / text date fields (system format: dd-mm-yyyy)
       if (($field.is('.js-datepicker, [data-sehat-datepicker]') || $field.attr('type') === 'date') && !empty) {
         var dateVal = (val || '').toString().trim();
-        if (!/^\d{4}-\d{2}-\d{2}/.test(dateVal) && isNaN(Date.parse(dateVal))) {
-          return { valid: false, message: 'Please enter a valid date.' };
+        if (!this.isValidSehatDate(dateVal)) {
+          return { valid: false, message: 'Please enter a valid date (DD-MM-YYYY).' };
         }
       }
 
@@ -951,11 +1017,22 @@
         if ($btn.data('sehat-original-html') === undefined) {
           $btn.data('sehat-original-html', $btn.html());
         }
-        $btn.addClass('btn-sehat-loading').prop('disabled', true);
-        var label = text || $btn.data('loading-text') || 'Please wait…';
-        $btn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + label);
+        var label = text || $btn.attr('data-loading-text') || $btn.data('loading-text') || 'Please wait…';
+        $btn
+          .addClass('btn-sehat-loading')
+          .prop('disabled', true)
+          .attr({ 'aria-busy': 'true', 'aria-disabled': 'true' })
+          .css({ visibility: 'visible', display: 'inline-flex' })
+          .html(
+            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
+              '<span>' + label + '</span>'
+          );
       } else {
-        $btn.removeClass('btn-sehat-loading').prop('disabled', false);
+        $btn
+          .removeClass('btn-sehat-loading')
+          .prop('disabled', false)
+          .removeAttr('aria-busy aria-disabled')
+          .css({ visibility: '', display: '' });
         if ($btn.data('sehat-original-html') !== undefined) {
           $btn.html($btn.data('sehat-original-html'));
           $btn.removeData('sehat-original-html');
@@ -1590,6 +1667,24 @@
 
       $form.find('[name="patient_type"]').val('parent').trigger('change');
       $form.find('[name="charges"]').val('');
+      var $regDate = $form.find('[data-patient-registration-date], [name="registration_date"]');
+      if ($regDate.length) {
+        $regDate.each(function () {
+          var maxDate = this.getAttribute('data-max-date') || 'today';
+          var todayStorage = SehatUI.todayStorage();
+          var storageDefault = maxDate === 'today' ? todayStorage : maxDate;
+          // Prefer today when it is still allowed by max-date (attrs stay Y-m-d).
+          if (!maxDate || maxDate === 'today' || todayStorage <= maxDate) {
+            storageDefault = todayStorage;
+          }
+          var displayDefault = SehatUI.formatDisplayDate(new Date(storageDefault + 'T00:00:00'));
+          if (this._flatpickr) {
+            this._flatpickr.setDate(displayDefault, true);
+          } else {
+            $(this).val(displayDefault);
+          }
+        });
+      }
       $form.find('[data-family-parent-wrap], [data-family-relation-wrap]').prop('hidden', true);
       $form.find('[data-patient-parent], [data-patient-relation]').removeAttr('data-sehat-required');
 
@@ -1798,6 +1893,7 @@
           $nameSelect.on('select2:select.sehatPatientName', function (e) {
             var row = e.params.data || {};
             if (row.existing) {
+              // Name only — new records are always created; list is deduped by name.
               applyExistingPatient(row);
               return;
             }
@@ -2211,15 +2307,22 @@
   };
 
   window.SehatUI = SehatUI;
+  window.initSehatDatepickers = function (root) {
+    SehatUI.datepicker(root || document);
+  };
 
   function initLegacyLoadingButtons() {
     document.querySelectorAll('form[data-sehat-loading]:not([data-sehat-ajax])').forEach(function (form) {
       form.addEventListener('submit', function () {
-        var btn = form.querySelector('[type="submit"]');
-        if (!btn || btn.classList.contains('btn-sehat-loading')) {
+        var btn = form.querySelector('button[type="submit"], input[type="submit"], button:not([type])');
+        if (!btn || btn.classList.contains('btn-sehat-loading') || btn.disabled) {
           return;
         }
-        SehatUI.setButtonLoading($(btn), true, form.getAttribute('data-loading-text'));
+        var loadingText = form.getAttribute('data-loading-text') || btn.getAttribute('data-loading-text');
+        // Defer disable so the browser can finish submitting the form first.
+        window.setTimeout(function () {
+          SehatUI.setButtonLoading($(btn), true, loadingText);
+        }, 0);
       });
     });
   }

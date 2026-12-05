@@ -102,7 +102,7 @@
                                         {{ $purchase->invoice_number ?: '#'.$purchase->id }}
                                     </a>
                                 </td>
-                                <td>{{ optional($purchase->invoice_date)->format('d M Y') ?: '—' }}</td>
+                                <td>{{ optional($purchase->invoice_date)->format('d-m-Y') ?: '—' }}</td>
                                 <td>₹{{ number_format((float) $purchase->grand_total, 2) }}</td>
                                 <td>@include('partials.sehat-status-badge', ['status' => $purchase->payment_status ?: 'unpaid'])</td>
                             </tr>
@@ -129,7 +129,7 @@
                     <tbody>
                         @forelse($recentPayments as $payment)
                             <tr>
-                                <td>{{ optional($payment->payment_date)->format('d M Y') }}</td>
+                                <td>{{ optional($payment->payment_date)->format('d-m-Y') }}</td>
                                 <td>₹{{ number_format((float) $payment->amount, 2) }}</td>
                                 <td>{{ str_replace('_', ' ', $payment->payment_mode) }}</td>
                                 <td>{{ $payment->reference_number ?: '—' }}</td>

@@ -69,7 +69,7 @@
                                 <td>
                                     @include('partials.sehat-status-badge', ['status' => $customer->account_status])
                                 </td>
-                                <td class="text-muted small">{{ $customer->created_at?->format('M d, Y') }}</td>
+                                <td class="text-muted small">{{ $customer->created_at?->format('d-m-Y') }}</td>
                             </tr>
                         @empty
                             <tr class="sehat-empty-row"><td colspan="5" class="text-center text-muted">No customers yet.</td></tr>
@@ -91,7 +91,7 @@
                                 <span class="text-muted small">{{ $customer->tenant_code }}</span>
                             </div>
                             <span class="sehat-badge sehat-badge-pending">
-                                {{ $customer->subscription_expiry_date?->format('M d') }}
+                                {{ $customer->subscription_expiry_date?->format('d-m') }}
                             </span>
                         </li>
                     @empty

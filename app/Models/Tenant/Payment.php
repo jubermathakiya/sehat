@@ -19,14 +19,13 @@ class Payment extends TenantModel
 
     public const PAYMENT_MODES = [
         'cash' => 'Cash',
-        'upi' => 'UPI',
         'bank_transfer' => 'Bank transfer',
         'cheque' => 'Cheque',
         'online' => 'Online',
     ];
 
     protected $fillable = [
-        'payment_number', 'payment_date', 'source_type', 'patient_id', 'company_id',
+        'payment_number', 'payment_date', 'coverage_month', 'source_type', 'patient_id', 'company_id',
         'contractor_id', 'payer_name', 'amount', 'allocated_amount', 'payment_mode',
         'reference_number', 'notes', 'created_by', 'financial_year',
     ];
@@ -35,9 +34,15 @@ class Payment extends TenantModel
     {
         return [
             'payment_date' => 'date',
+            'coverage_month' => 'date',
             'amount' => 'integer',
             'allocated_amount' => 'integer',
         ];
+    }
+
+    public function coverageMonthLabel(): ?string
+    {
+        return $this->coverage_month?->format('F Y');
     }
 
     public function patient(): BelongsTo

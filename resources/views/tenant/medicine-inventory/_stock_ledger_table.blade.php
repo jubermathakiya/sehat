@@ -15,7 +15,7 @@
         <tbody>
         @forelse($transactions as $txn)
             <tr>
-                <td>{{ optional($txn->created_at)->format('d M Y H:i') }}</td>
+                <td>{{ optional($txn->created_at)->format('d-m-Y H:i') }}</td>
                 <td class="fw-semibold">{{ $txn->medicine?->name ?: '—' }}</td>
                 <td>{{ $txn->batch?->batch_number ?: '—' }}</td>
                 <td>@include('partials.sehat-status-badge', ['status' => $txn->type])</td>

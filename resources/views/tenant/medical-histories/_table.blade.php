@@ -11,7 +11,7 @@
         <tbody>
         @forelse($histories as $history)
             <tr>
-                <td>{{ $history->visit_date->format('d M Y') }}</td>
+                <td>{{ $history->visit_date->format('d-m-Y') }}</td>
                 <td>{{ $history->patient?->name }}</td>
                 <td>{{ $history->diagnosis ?: '—' }}</td>
                 <td class="text-end">

@@ -9,10 +9,13 @@ use App\Models\Tenant\Contractor;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\Payment;
 use App\Rules\IntegerAmount;
+use App\Services\Tenant\Finance\MonthClearanceService;
 use App\Services\Tenant\Finance\PaymentService;
 use App\Support\Amount;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
@@ -97,20 +100,25 @@ class PaymentController extends Controller
         return view('tenant.payments.show', compact('payment'));
     }
 
-    public function outstandingPatients(Request $request)
+    public function outstandingPatients(Request $request, MonthClearanceService $months)
     {
         $data = $request->validate([
             'source_type' => ['required', Rule::in(['patient', 'company', 'contractor'])],
-            'payment_method' => ['nullable', Rule::in(['individual', 'bulk'])],
+            'payment_method' => ['nullable', Rule::in(['individual', 'bulk', 'month_wise'])],
             'patient_id' => ['nullable', 'integer'],
             'company_id' => ['nullable', 'integer'],
             'contractor_id' => ['nullable', 'integer'],
+            'coverage_month' => ['nullable', 'string', 'max:20'],
             'q' => ['nullable', 'string', 'max:100'],
         ]);
 
         $method = $data['payment_method'] ?? 'bulk';
         $source = $data['source_type'];
-        $isBulkOrg = in_array($source, ['company', 'contractor'], true) && $method === 'bulk';
+        $isBulkOrg = in_array($source, ['company', 'contractor'], true)
+            && in_array($method, ['bulk', 'month_wise'], true);
+        $coverageMonth = $method === 'month_wise'
+            ? $months->normalizeCoverageMonth($data['coverage_month'] ?? null)
+            : null;
 
         $query = Patient::query()
             ->where('outstanding_balance', '>', 0)
@@ -127,6 +135,12 @@ class PaymentController extends Controller
                 $query->where('company_id', $data['company_id']);
             }
             $query->where('contractor_id', $data['contractor_id'] ?? 0);
+        }
+
+        if ($method === 'month_wise' && $coverageMonth) {
+            $start = Carbon::parse($coverageMonth)->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+            $months->applyRegistrationMonth($query, $start, $end);
         }
 
         if (! empty($data['q'])) {
@@ -149,10 +163,68 @@ class PaymentController extends Controller
 
         return response()->json([
             'data' => $query->get([
-                'id', 'name', 'patient_code', 'mobile', 'charges',
+                'id', 'name', 'patient_code', 'mobile', 'address', 'charges',
                 'total_paid', 'outstanding_balance', 'company_id', 'contractor_id',
+                'registration_date',
             ]),
             'total_outstanding' => $totalOutstanding,
+            'coverage_month' => $coverageMonth,
+        ]);
+    }
+
+    public function monthOptions(Request $request, MonthClearanceService $months)
+    {
+        $data = $request->validate([
+            'source_type' => ['required', Rule::in(['company', 'contractor'])],
+            'company_id' => ['required', 'integer', 'exists:tenant.companies,id'],
+            'contractor_id' => [
+                Rule::requiredIf($request->input('source_type') === 'contractor'),
+                'nullable',
+                'integer',
+                'exists:tenant.contractors,id',
+            ],
+        ]);
+
+        return response()->json([
+            'data' => $months->outstandingMonthOptions(
+                $data['source_type'],
+                (int) $data['company_id'],
+                ! empty($data['contractor_id']) ? (int) $data['contractor_id'] : null
+            ),
+        ]);
+    }
+
+    public function monthClearance(Request $request, MonthClearanceService $months)
+    {
+        $companies = Company::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
+        $sourceType = $request->get('source_type', 'company');
+        if (! in_array($sourceType, ['company', 'contractor'], true)) {
+            $sourceType = 'company';
+        }
+        $companyId = (int) $request->get('company_id', 0);
+        $contractorId = $request->filled('contractor_id') ? (int) $request->get('contractor_id') : null;
+
+        $contractors = collect();
+        if ($companyId) {
+            $contractors = Contractor::query()
+                ->where('status', 'active')
+                ->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId))
+                ->orderBy('name')
+                ->get(['id', 'name', 'contractor_code']);
+        }
+
+        $rows = collect();
+        if ($companyId && ($sourceType === 'company' || $contractorId)) {
+            $rows = $months->monthsForOrganization($sourceType, $companyId, $contractorId);
+        }
+
+        return view('tenant.payments.month-clearance', [
+            'companies' => $companies,
+            'contractors' => $contractors,
+            'source_type' => $sourceType,
+            'company_id' => $companyId ?: null,
+            'contractor_id' => $contractorId,
+            'rows' => $rows,
         ]);
     }
 
@@ -170,6 +242,7 @@ class PaymentController extends Controller
                 'patient_id' => $request->get('patient_id'),
                 'company_id' => $request->get('company_id'),
                 'contractor_id' => $request->get('contractor_id'),
+                'coverage_month' => $request->get('coverage_month'),
             ],
             'prefillPatient' => $request->filled('patient_id')
                 ? Patient::query()->find($request->get('patient_id'))
@@ -187,7 +260,8 @@ class PaymentController extends Controller
         $isOrgSource = in_array($source, ['company', 'contractor'], true);
         $isIndividual = $source === 'patient'
             || ($isOrgSource && $method === 'individual');
-        $isBulk = $isOrgSource && $method === 'bulk';
+        $isBulk = $isOrgSource && in_array($method, ['bulk', 'month_wise'], true);
+        $isMonthWise = $isOrgSource && $method === 'month_wise';
 
         $data = $request->validate([
             'payment_date' => ['required', 'date'],
@@ -195,7 +269,7 @@ class PaymentController extends Controller
             'payment_method' => [
                 Rule::requiredIf($isOrgSource),
                 'nullable',
-                Rule::in(['individual', 'bulk']),
+                Rule::in(['individual', 'bulk', 'month_wise']),
             ],
             'patient_id' => [
                 Rule::requiredIf($isIndividual),
@@ -225,6 +299,12 @@ class PaymentController extends Controller
             'payment_mode' => ['required', Rule::in(array_keys(Payment::PAYMENT_MODES))],
             'reference_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'coverage_month' => [
+                Rule::requiredIf($isMonthWise),
+                'nullable',
+                'string',
+                'max:20',
+            ],
             'allocations' => [
                 Rule::requiredIf($isBulk),
                 'nullable',
@@ -239,9 +319,21 @@ class PaymentController extends Controller
             'patient_id.required' => 'Select a patient.',
             'company_id.required' => 'Select a company.',
             'contractor_id.required' => 'Select a contractor.',
+            'coverage_month.required' => 'Select the month this payment clears.',
             'allocations.required' => 'Allocate this consolidated payment to at least one patient.',
-            'payment_method.required' => 'Choose individual or consolidated payment.',
+            'payment_method.required' => 'Choose individual, consolidated, or month-wise payment.',
         ]);
+
+        $months = app(MonthClearanceService::class);
+        $data['coverage_month'] = $isMonthWise
+            ? $months->normalizeCoverageMonth($data['coverage_month'] ?? null)
+            : null;
+
+        if ($isMonthWise && ! $data['coverage_month']) {
+            throw ValidationException::withMessages([
+                'coverage_month' => 'Select the month this payment clears.',
+            ]);
+        }
 
         // Individual under company/contractor → store as patient-wise payment.
         if ($isOrgSource && ($data['payment_method'] ?? '') === 'individual') {
@@ -274,6 +366,7 @@ class PaymentController extends Controller
             $data['source_type'] = 'patient';
             $data['company_id'] = null;
             $data['contractor_id'] = null;
+            $data['coverage_month'] = null;
             $data['amount'] = Amount::cast($data['amount'] ?? 0);
             $data['allocations'] = [[
                 'patient_id' => (int) $data['patient_id'],
@@ -282,6 +375,7 @@ class PaymentController extends Controller
         } elseif (($data['source_type'] ?? '') === 'patient') {
             $data['company_id'] = null;
             $data['contractor_id'] = null;
+            $data['coverage_month'] = null;
         } elseif (($data['source_type'] ?? '') === 'company') {
             $data['patient_id'] = null;
             $data['contractor_id'] = null;
@@ -291,6 +385,7 @@ class PaymentController extends Controller
             $data['patient_id'] = null;
             $data['company_id'] = null;
             $data['contractor_id'] = null;
+            $data['coverage_month'] = null;
             $data['allocations'] = [];
         }
 

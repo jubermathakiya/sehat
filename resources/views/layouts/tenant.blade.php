@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     @include('partials.sehat-vendor-styles')
-    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=61" rel="stylesheet">
+    <link href="{{ asset('assets/css/sehat-theme.css') }}?v=62" rel="stylesheet">
     @stack('styles')
 </head>
 <body class="sehat-app">
@@ -57,7 +57,8 @@
             <a href="{{ route('tenant.finance-reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.finance-reports.*') ? 'active' : '' }}">
                 <i class="bi bi-pie-chart"></i> Finance Reports
             </a>
-            <div class="sehat-nav-section">Pharmacy & Records</div>
+            {{-- Pharmacy menu hidden for now
+            <div class="sehat-nav-section">Pharmacy</div>
             <a href="{{ route('tenant.medicines.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medicines.*') ? 'active' : '' }}">
                 <i class="bi bi-capsule"></i> Medicines
             </a>
@@ -73,12 +74,16 @@
             <a href="{{ route('tenant.pharmacy-reports.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.pharmacy-reports.*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-data"></i> Pharmacy Reports
             </a>
+            --}}
+            {{-- Records menu hidden for now
+            <div class="sehat-nav-section">Records</div>
             <a href="{{ route('tenant.prescriptions.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.prescriptions.*') ? 'active' : '' }}">
                 <i class="bi bi-file-medical"></i> Prescriptions
             </a>
             <a href="{{ route('tenant.medical-histories.index') }}" class="sehat-nav-link {{ request()->routeIs('tenant.medical-histories.*') ? 'active' : '' }}">
                 <i class="bi bi-journal-medical"></i> Medical History
             </a>
+            --}}
         </nav>
     </aside>
 
@@ -193,7 +198,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('partials.sehat-vendor-scripts')
-<script src="{{ asset('assets/js/sehat-app.js') }}?v=37"></script>
+<script src="{{ asset('assets/js/sehat-app.js') }}?v=43"></script>
 @stack('scripts')
 </body>
 </html>

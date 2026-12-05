@@ -18,7 +18,7 @@
                 <td>{{ $customer->clinic_name }}</td>
                 <td>{{ $customer->doctor_name }}</td>
                 <td>{{ $customer->plan?->name ?? '—' }}</td>
-                <td>{{ optional($customer->subscription_expiry_date)->format('d M Y') }}</td>
+                <td>{{ optional($customer->subscription_expiry_date)->format('d-m-Y') }}</td>
                 <td>@include('partials.sehat-status-badge', ['status' => $customer->account_status])</td>
                 <td class="text-end">
                     <div class="sehat-row-actions">

@@ -5,7 +5,7 @@
 <div class="sehat-list-toolbar mb-3">
     <div class="sehat-list-heading">
         <h1 class="page-title">{{ $payment->payment_number }}</h1>
-        <p class="sehat-page-subtitle mb-0">{{ $payment->sourceTypeLabel() }} · {{ $payment->payment_date?->format('d M Y') }}</p>
+        <p class="sehat-page-subtitle mb-0">{{ $payment->sourceTypeLabel() }} · {{ $payment->payment_date?->format('d-m-Y') }}</p>
     </div>
     <div class="sehat-list-controls">
         <a href="{{ route('tenant.payments.index') }}" class="btn btn-sehat-ghost">Back</a>
@@ -19,6 +19,7 @@
             <h2 class="h5 mb-3">Receipt summary</h2>
             <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Payer</span><strong>{{ $payment->displayPayer() }}</strong></div>
             <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Source</span><strong>{{ $payment->sourceTypeLabel() }}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Clears month</span><strong>{{ $payment->coverageMonthLabel() ?: '—' }}</strong></div>
             <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Mode</span><strong>{{ $payment->paymentModeLabel() }}</strong></div>
             <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Reference</span><strong>{{ $payment->reference_number ?: '—' }}</strong></div>
             <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Amount</span><strong>₹{{ number_format((float) $payment->amount, 2) }}</strong></div>

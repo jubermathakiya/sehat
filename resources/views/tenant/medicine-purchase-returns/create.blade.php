@@ -8,7 +8,7 @@
         'medicine_id' => $b->medicine_id,
         'medicine_name' => $b->medicine?->name,
         'batch_number' => $b->batch_number,
-        'expiry_date' => optional($b->expiry_date)->format('Y-m-d'),
+        'expiry_date' => $b->expiry_date ? sehat_date($b->expiry_date) : null,
         'quantity_available' => $b->quantity_available,
         'purchase_rate' => $b->purchase_rate,
         'supplier_id' => $b->supplier_id,
@@ -16,7 +16,7 @@
     $purchasesJson = $purchases->map(fn ($p) => [
         'id' => $p->id,
         'supplier_id' => $p->supplier_id,
-        'label' => ($p->invoice_number ?: '#'.$p->id).' · '.optional($p->invoice_date)->format('d M Y').' · ₹'.number_format((float) $p->grand_total, 2),
+        'label' => ($p->invoice_number ?: '#'.$p->id).' · '.optional($p->invoice_date)->format('d-m-Y').' · ₹'.number_format((float) $p->grand_total, 2),
     ])->values();
 @endphp
 
@@ -56,7 +56,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label">Return date <span class="text-danger">*</span></label>
-                <input type="text" name="return_date" class="form-control js-datepicker @error('return_date') is-invalid @enderror" value="{{ old('return_date', now()->toDateString()) }}" data-sehat-required autocomplete="off" placeholder="YYYY-MM-DD">
+                <input type="text" name="return_date" class="form-control js-datepicker @error('return_date') is-invalid @enderror" value="{{ sehat_date_input(old('return_date', now())) }}" data-sehat-required autocomplete="off" placeholder="DD-MM-YYYY">
                 @error('return_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-4">

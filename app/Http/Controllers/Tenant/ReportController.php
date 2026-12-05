@@ -45,9 +45,38 @@ class ReportController extends Controller
             'generatedAt' => now(),
         ]))->setPaper('a4', 'portrait');
 
-        $filename = 'monthly-report-'.$report['year'].'-'.str_pad((string) $report['month'], 2, '0', STR_PAD_LEFT).'.pdf';
+        $filename = $this->pdfFilename($report);
 
         return $pdf->download($filename);
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     */
+    protected function pdfFilename(array $report): string
+    {
+        $parts = ['monthly-report'];
+
+        if (! empty($report['company']?->name)) {
+            $parts[] = $this->filenameSegment((string) $report['company']->name);
+        }
+
+        if (! empty($report['contractor']?->name)) {
+            $parts[] = $this->filenameSegment((string) $report['contractor']->name);
+        }
+
+        $parts[] = $this->filenameSegment((string) ($report['month_label'] ?? 'period'));
+
+        return implode('+', $parts).'.pdf';
+    }
+
+    protected function filenameSegment(string $value): string
+    {
+        $value = trim($value);
+        $value = preg_replace('/[^\pL\pN]+/u', '-', $value) ?? $value;
+        $value = trim($value, '-');
+
+        return $value !== '' ? $value : 'na';
     }
 
     /**

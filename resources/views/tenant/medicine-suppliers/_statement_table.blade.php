@@ -13,7 +13,7 @@
         <tbody>
         @forelse($entries as $entry)
             <tr>
-                <td>{{ optional($entry->entry_date)->format('d M Y') }}</td>
+                <td>{{ optional($entry->entry_date)->format('d-m-Y') }}</td>
                 <td>@include('partials.sehat-status-badge', ['status' => $entry->entry_type])</td>
                 <td>{{ $entry->description ?: '—' }}</td>
                 <td class="text-end">{{ (float) $entry->debit > 0 ? '₹'.number_format((float) $entry->debit, 2) : '—' }}</td>

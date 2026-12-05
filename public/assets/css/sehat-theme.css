@@ -1320,6 +1320,48 @@ a.sehat-fy-chip.sehat-fy-chip--static,
   box-shadow: none !important;
 }
 
+/* Keep primary/accent buttons visible while disabled / loading (avoid reverse-hover white washout) */
+.btn-sehat-primary:disabled,
+.btn-sehat-primary.disabled,
+.btn-sehat-primary.btn-sehat-loading,
+.btn-sehat-primary.btn-sehat-loading:hover,
+.btn-sehat-primary.btn-sehat-loading:focus,
+.btn-sehat-primary.btn-sehat-loading:active,
+.btn-sehat-primary:disabled:hover,
+.btn-primary:disabled,
+.btn-primary.btn-sehat-loading,
+.btn-primary.btn-sehat-loading:hover {
+  background: var(--sehat-orange) !important;
+  border-color: var(--sehat-orange) !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: inline-flex !important;
+}
+
+.btn-sehat-accent:disabled,
+.btn-sehat-accent.disabled,
+.btn-sehat-accent.btn-sehat-loading,
+.btn-sehat-accent.btn-sehat-loading:hover,
+.btn-sehat-accent.btn-sehat-loading:focus,
+.btn-sehat-accent.btn-sehat-loading:active,
+.btn-sehat-accent:disabled:hover {
+  background: var(--sehat-teal) !important;
+  border-color: var(--sehat-teal) !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: inline-flex !important;
+}
+
+.btn-sehat-loading .spinner-border {
+  color: inherit;
+  border-color: currentColor;
+  border-right-color: transparent;
+  width: 1rem;
+  height: 1rem;
+}
+
 /* Square outlined icon actions (reference pattern, theme orange) */
 .btn-sehat-icon,
 .sehat-row-actions .btn {
@@ -1858,7 +1900,9 @@ a.sehat-fy-chip.sehat-fy-chip--static,
 /* ——— Misc ——— */
 .btn-sehat-loading {
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.92;
+  cursor: wait;
+  gap: 0.5rem;
 }
 
 @keyframes sehat-fade-up {

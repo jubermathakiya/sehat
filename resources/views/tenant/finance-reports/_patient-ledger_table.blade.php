@@ -14,7 +14,7 @@
         <tbody>
         @forelse($rows as $entry)
             <tr>
-                <td class="text-center">{{ $entry->entry_date?->format('d M Y') }}</td>
+                <td class="text-center">{{ $entry->entry_date?->format('d-m-Y') }}</td>
                 <td class="text-start">
                     @if($entry->patient)
                         <a href="{{ route('tenant.patient-accounts.show', $entry->patient_id) }}" class="sehat-link-strong">{{ $entry->patient->name }}</a>

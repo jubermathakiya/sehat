@@ -95,7 +95,7 @@
     @unless(!empty($editing))
     <div class="col-md-4">
         <label class="form-label" for="subscription_start_date">Subscription start</label>
-        <input type="text" name="subscription_start_date" id="subscription_start_date" class="form-control js-datepicker @error('subscription_start_date') is-invalid @enderror" value="{{ old('subscription_start_date', optional($customer?->subscription_start_date)->format('Y-m-d') ?? now()->toDateString()) }}" data-date-format="Y-m-d" autocomplete="off" placeholder="YYYY-MM-DD">
+        <input type="text" name="subscription_start_date" id="subscription_start_date" class="form-control js-datepicker @error('subscription_start_date') is-invalid @enderror" value="{{ sehat_date_input(old('subscription_start_date', $customer?->subscription_start_date)) }}" data-date-format="d-m-Y" autocomplete="off" placeholder="DD-MM-YYYY">
         @error('subscription_start_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-4">
